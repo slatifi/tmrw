@@ -1,0 +1,9 @@
+http://localhost {
+    handle /api/* {
+        reverse_proxy tmrw_api:3000
+    }
+
+    handle {
+        reverse_proxy tmrw_web:3000
+    }
+}

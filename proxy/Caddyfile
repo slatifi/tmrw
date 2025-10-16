@@ -1,4 +1,9 @@
 http://localhost {
+    handle_path /docs/* {
+        rewrite * /swagger{path}
+        reverse_proxy tmrw_api:3000
+    }
+
     handle /api/* {
         reverse_proxy tmrw_api:3000
     }

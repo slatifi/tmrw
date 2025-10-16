@@ -1,6 +1,6 @@
 services:
   tmrw_web:
-    image: tmrw_web:latest
+    image: ghcr.io/slatifi/tmrw_web:latest
     container_name: tmrw_web
     restart: unless-stopped
     ports:
@@ -14,7 +14,7 @@ services:
       - PUBLIC_API_BASE_URL=$BASE_URL
 
   tmrw_api:
-    image: tmrw_api:latest
+    image: ghcr.io/slatifi/tmrw_api:latest
     container_name: tmrw_api
     restart: unless-stopped
     ports:

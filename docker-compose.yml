@@ -3,8 +3,6 @@ services:
     image: ghcr.io/slatifi/tmrw_web:latest
     container_name: tmrw_web
     restart: unless-stopped
-    ports:
-      - "8000:3000"
     depends_on:
       - db
     env_file:
@@ -17,8 +15,6 @@ services:
     image: ghcr.io/slatifi/tmrw_api:latest
     container_name: tmrw_api
     restart: unless-stopped
-    ports:
-      - "3000:3000"
     depends_on:
       - db
     env_file:

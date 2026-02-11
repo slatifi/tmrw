@@ -16,7 +16,7 @@
 	interface Props {
 		guideline: Guideline | null;
 		selectedGuideline: number | null;
-		ref: HTMLDivElement | null;
+		ref?: HTMLDivElement | null;
 		recommendationId: number | null;
 		recommendation: Recommendation | null;
 		snomedDisplayMap: Map<string, string>;

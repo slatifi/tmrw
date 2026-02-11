@@ -1,3 +1,13 @@
+## [1.2.0](https://github.com/slatifi/tmrw/compare/v1.1.1...v1.2.0) (2026-02-11)
+
+### Features
+
+* add duplicate and modify workflow ([1ae6cd7](https://github.com/slatifi/tmrw/commit/1ae6cd7c5a0335e730c3e54b3590f11511724955))
+
+### Bug Fixes
+
+* fix prisma version in Dockerfile ([9b1a8f3](https://github.com/slatifi/tmrw/commit/9b1a8f3ceaa7a7c15d56a7a2170e2a8f815ce1cb))
+* **web:** reorder action prefix field ([141010d](https://github.com/slatifi/tmrw/commit/141010d012a072db017943c363528e8ef607c008))
 ## [1.1.1](https://github.com/slatifi/tmrw/compare/v1.1.0...v1.1.1) (2025-10-23)
 
 ### Features

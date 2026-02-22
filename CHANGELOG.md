@@ -1,3 +1,8 @@
+## [1.2.1](https://github.com/slatifi/tmrw/compare/v1.2.0...v1.2.1) (2026-02-22)
+
+### Performance Improvements
+
+* **build:** use matrix strategy for multi-arch builds ([8ccf345](https://github.com/slatifi/tmrw/commit/8ccf3454ac89c171c431a8532c0b368fcef89a53))
 ## [1.2.0](https://github.com/slatifi/tmrw/compare/v1.1.1...v1.2.0) (2026-02-11)
 
 ### Features

@@ -8,13 +8,25 @@
 	import { Button } from '$lib/components/ui/button';
 	import { cn } from '$lib/utils.js';
 
+	interface Props {
+		rootCode?: string;
+		class?: string;
+		value?: string;
+		displayValue?: string;
+		disabled?: boolean;
+		placeholder?: string;
+		onSelect?: (code: string, display: string) => void;
+	}
+
 	let {
 		rootCode = '138875005',
 		class: className = '',
 		value = $bindable(''),
+		displayValue = $bindable(''),
 		disabled = false,
-		placeholder = 'Select a SNOMED code'
-	} = $props();
+		placeholder = 'Select a SNOMED code',
+		onSelect: onSelectCallback
+	}: Props = $props();
 
 	let searchTerm = $state('');
 	let open = $state(false);
@@ -85,13 +97,13 @@
 				{...props}
 				class={cn(
 					'justify-between font-normal',
-					selectedValue ? 'text-foreground' : 'text-muted-foreground',
+					selectedValue || displayValue ? 'text-foreground' : 'text-muted-foreground',
 					className
 				)}
 				role="combobox"
 				aria-expanded={open}
 			>
-				{selectedValue || placeholder}
+				{selectedValue || displayValue || placeholder}
 				<ChevronsUpDownIcon class="ml-2 size-4 shrink-0 opacity-50" />
 			</Button>
 		{/snippet}
@@ -112,6 +124,8 @@
 							class="justify-between"
 							onSelect={() => {
 								value = result.code;
+								displayValue = result.display;
+								onSelectCallback?.(result.code, result.display);
 								closeAndFocusTrigger();
 							}}
 						>

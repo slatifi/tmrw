@@ -7,9 +7,11 @@
 	import GuidelineToolbar from '$lib/components/guideline/GuidelineToolbar.svelte';
 	import GuidelineRecommendation from '$lib/components/guideline/GuidelineRecommendation.svelte';
 
-	import 'bpmn-js/dist/assets/diagram-js.css';
-	import 'bpmn-js/dist/assets/bpmn-font/css/bpmn.css';
+	import { SvelteFlowProvider } from '@xyflow/svelte';
 	import WorkflowEditor from '$lib/components/workflow/WorkflowEditor.svelte';
+	import DragAndDrop from '$lib/components/workflow/DragAndDrop.svelte';
+	import WorkflowToolbar from '$lib/components/workflow/WorkflowToolbar.svelte';
+	import MessageManager from '$lib/components/messages/MessageManager.svelte';
 
 	const { data }: PageProps = $props();
 
@@ -58,6 +60,7 @@
 		guidelines={data?.guidelines}
 		bind:ref={selectRef}
 	/>
+	<MessageManager />
 
 	{#key data.guideline}
 		{#if data.guideline}
@@ -81,12 +84,23 @@
 			</div>
 
 			{#if mode === 'workflow'}
-				<div
-					style:margin-top={`calc(${selectRef?.clientHeight}px - var(--spacing)*13)`}
-					class="h-full max-h-[calc(100vh-var(--spacing)*53)] overflow-y-auto pt-4"
-				>
-					<WorkflowEditor />
-				</div>
+				<SvelteFlowProvider>
+					<div style:margin-left={selectRef?.clientWidth + 'px'} class="flex justify-center px-4">
+						<WorkflowToolbar />
+					</div>
+
+					<div
+						style:margin-top={`calc(${selectRef?.clientHeight}px - var(--spacing)*20)`}
+						class="h-full max-h-[calc(100vh-var(--spacing)*53)] overflow-y-auto pt-4"
+					>
+						<DragAndDrop>
+							<WorkflowEditor
+								recommendations={data.guideline.recommendations}
+								snomedDisplayMap={data.snomedDisplayMap}
+							/>
+						</DragAndDrop>
+					</div>
+				</SvelteFlowProvider>
 			{:else}
 				<GuidelineToolbar
 					guideline={data.guideline}

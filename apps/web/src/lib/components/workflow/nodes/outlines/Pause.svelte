@@ -3,20 +3,22 @@
 	import { HourglassIcon } from '@lucide/svelte';
 	import { type BaseOutline } from './types';
 
-	interface Props extends BaseOutline {
-		scale?: number;
-		className?: string;
-	}
-
-	let { draggable = false, onDragStart = () => {}, scale = 1, className = '' }: Props = $props();
+	let {
+		draggable = false,
+		onDragStart = () => {},
+		scale = 1,
+		className = '',
+		error = false
+	}: BaseOutline = $props();
 </script>
 
 <div
 	class={cn(
-		'relative m-1 flex cursor-move items-center justify-center rounded-full border border-solid border-black shadow-[0_0_0_3px_black] outline-2 outline-white',
+		'relative m-1 flex cursor-move items-center justify-center rounded-full border border-solid outline-2 outline-white',
+		error ? 'border-red-500 shadow-[0_0_0_3px_red]' : 'border-black shadow-[0_0_0_3px_black]',
 		className
 	)}
-	style="width: {3.5 * scale}rem; height: {3.5 * scale}rem; transform-origin: center;"
+	style="width: {3 * scale}rem; height: {3 * scale}rem; transform-origin: center;"
 	{draggable}
 	ondragstart={onDragStart}
 	role="button"

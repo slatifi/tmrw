@@ -24,5 +24,5 @@
 	/>
 	<Decision scale={0.5} draggable={true} onDragStart={(e) => onDragStart(e, 'decision')} />
 	<Choice scale={0.5} draggable={true} onDragStart={(e) => onDragStart(e, 'choice')} />
-	<Pause scale={0.5} draggable={true} onDragStart={(e) => onDragStart(e, 'pause')} />
+	<Pause scale={0.6} draggable={true} onDragStart={(e) => onDragStart(e, 'pause')} />
 </Card>

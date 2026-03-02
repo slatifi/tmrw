@@ -167,7 +167,8 @@
 		stroke: inherit !important;
 	}
 
-	:global(.svelte-flow__edgelabel) {
+	:global(.svelte-flow__edge-label) {
+		pointer-events: none !important;
 		max-width: 160px;
 		white-space: normal;
 		word-wrap: break-word;

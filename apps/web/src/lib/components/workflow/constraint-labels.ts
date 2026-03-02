@@ -28,7 +28,7 @@ function conditionGroupToLabel(group: ConditionGroup): string {
 }
 
 export function constraintToLabel(constraint: EdgeConstraint): string {
-	if (constraint.isDefault) return 'Default';
+	if (constraint.isDefault) return '(default)';
 	if (!constraint.conditionGroup || constraint.conditionGroup.conditions.length === 0) return '';
 	return conditionGroupToLabel(constraint.conditionGroup);
 }

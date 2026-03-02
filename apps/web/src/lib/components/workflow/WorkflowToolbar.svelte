@@ -77,7 +77,7 @@
 
 		const g = new dagre.graphlib.Graph();
 		g.setDefaultEdgeLabel(() => ({}));
-		g.setGraph({ rankdir: 'LR', nodesep: 50, ranksep: 200 });
+		g.setGraph({ rankdir: 'LR', nodesep: 70, ranksep: 100 });
 
 		for (const node of nodes) {
 			const width = node.type === 'recommendation' ? 90 : 60;

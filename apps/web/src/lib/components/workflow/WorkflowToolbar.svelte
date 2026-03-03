@@ -9,12 +9,25 @@
 	import { toPng } from 'html-to-image';
 	import dagre from '@dagrejs/dagre';
 	import { Button } from '$lib/components/ui/button';
-	import { LayoutDashboardIcon, ImageIcon, CircleCheckBigIcon } from '@lucide/svelte';
+	import { LayoutDashboardIcon, ImageIcon, CircleCheckBigIcon, SaveIcon } from '@lucide/svelte';
 	import { messageStore } from '$lib/stores/MessageStore.svelte';
+	import { serialise } from './serialise';
+	import { fetchWithCredentials } from '$lib/utils';
+	import { invalidate } from '$app/navigation';
+
+	interface Props {
+		guidelineId: number;
+		isDirty: boolean;
+		onSaved?: () => void;
+	}
+
+	let { guidelineId, isDirty, onSaved }: Props = $props();
+
+	let isSaving = $state(false);
 
 	const { getNodes, getEdges, updateNode, updateNodeData, fitView } = useSvelteFlow();
 
-	function validate() {
+	function validate(succeedQuietly: boolean = false): boolean {
 		const nodes = getNodes();
 		const edges = getEdges();
 
@@ -64,12 +77,16 @@
 				'error',
 				`Validation failed: ${errorCount} node${errorCount > 1 ? 's have' : ' has'} errors.`
 			);
-		} else {
+			return false;
+		}
+
+		if (!succeedQuietly) {
 			messageStore.addMessage('success', 'Workflow validation passed.');
 		}
+		return true;
 	}
 
-	function autoLayout() {
+	function autoLayout(succeedQuietly: boolean = false) {
 		const nodes = getNodes();
 		const edges = getEdges();
 
@@ -117,7 +134,46 @@
 			fitView({ duration: 300 });
 		});
 
-		messageStore.addMessage('info', 'Auto-layout applied.');
+		if (!succeedQuietly) {
+			messageStore.addMessage('info', 'Auto-layout applied.');
+		}
+	}
+
+	async function saveWorkflow() {
+		if (isSaving) return;
+		const isValid = validate(true);
+		if (!isValid) return;
+
+		autoLayout(true);
+
+		isSaving = true;
+		try {
+			const nodes = getNodes();
+			const edges = getEdges();
+			const payload = serialise(nodes, edges);
+
+			const res = await fetchWithCredentials(`/api/guideline/workflow/${guidelineId}`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(payload)
+			});
+
+			if (res.ok) {
+				messageStore.addMessage('success', 'Workflow saved.');
+				onSaved?.();
+				await invalidate('/api/guideline/workflow/' + guidelineId);
+			} else {
+				const error = await res.json().catch((e) => console.error(e));
+				messageStore.addMessage(
+					'error',
+					`Failed to save workflow: ${error?.message || res.statusText}`
+				);
+			}
+		} catch {
+			messageStore.addMessage('error', 'Failed to save workflow.');
+		} finally {
+			isSaving = false;
+		}
 	}
 
 	const PNG_PADDING = 40;
@@ -174,16 +230,20 @@
 </script>
 
 <div class="flex items-center gap-2">
-	<Button variant="outline" size="sm" onclick={validate}>
+	<Button variant="outline" size="sm" onclick={() => validate()}>
 		<CircleCheckBigIcon class="mr-1.5 h-4 w-4" />
 		Validate
 	</Button>
-	<Button variant="outline" size="sm" onclick={autoLayout}>
+	<Button variant="outline" size="sm" onclick={() => autoLayout()}>
 		<LayoutDashboardIcon class="mr-1.5 h-4 w-4" />
 		Auto-layout
 	</Button>
 	<Button variant="outline" size="sm" onclick={saveToPng}>
 		<ImageIcon class="mr-1.5 h-4 w-4" />
 		Save to PNG
+	</Button>
+	<Button variant="outline" size="sm" onclick={saveWorkflow} disabled={!isDirty || isSaving}>
+		<SaveIcon class="mr-1.5 h-4 w-4" />
+		{isSaving ? 'Saving...' : 'Save'}
 	</Button>
 </div>

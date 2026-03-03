@@ -23,31 +23,38 @@
 	import RecommendationNodeModal from './modals/RecommendationNodeModal.svelte';
 	import EdgeConstraintModal from './modals/EdgeConstraintModal.svelte';
 
-	import type { RecommendationWithRelations } from '@repo/shared-types';
+	import type { RecommendationWithRelations, WorkflowData } from '@repo/shared-types';
 	import type { RecommendationNodeData } from './types';
 
 	import { useRecommendationModal } from './hooks/useRecommendationModal.svelte';
 	import { useEdgeConstraintModal } from './hooks/useEdgeConstraintModal.svelte';
 	import { useDoubleClick } from './hooks/useDoubleClick.svelte';
 	import { useDragDropHandlers } from './hooks/useDragDrop.svelte';
+	import { deserialise } from './serialise';
 
 	interface Props {
+		isDirty: boolean;
 		recommendations: RecommendationWithRelations[];
 		snomedDisplayMap: Map<string, string>;
+		initialWorkflow: WorkflowData | null;
 	}
 
-	let { recommendations, snomedDisplayMap }: Props = $props();
+	let {
+		recommendations,
+		snomedDisplayMap,
+		initialWorkflow,
+		isDirty = $bindable(false)
+	}: Props = $props();
 
-	let nodes: Node[] = $state([
-		{
-			id: '1',
-			type: 'start',
-			position: { x: 0, y: 0 },
-			data: {},
-			origin: [0.5, 0.0]
+	const initial = initialWorkflow ? deserialise(initialWorkflow) : { nodes: [], edges: [] };
+	let nodes: Node[] = $state.raw(initial.nodes);
+	let edges: Edge[] = $state.raw(initial.edges);
+
+	function markDirty() {
+		if (!isDirty) {
+			isDirty = true;
 		}
-	]);
-	let edges: Edge[] = $state([]);
+	}
 
 	const { screenToFlowPosition, updateNodeData, deleteElements, getNodes, getEdges, updateEdge } =
 		useSvelteFlow();
@@ -89,6 +96,7 @@
 				});
 			}
 
+			markDirty();
 			return [...currentNodes, newNode];
 		}
 	);
@@ -98,6 +106,7 @@
 	}
 
 	function handleConnect(connection: Connection) {
+		markDirty();
 		const sourceNode = getNodes([connection.source])[0];
 		if (sourceNode?.type === 'decision') {
 			const currentEdges = getEdges();
@@ -125,6 +134,8 @@
 		onnodeclick={handleNodeClick}
 		onedgeclick={handleEdgeClick}
 		onconnect={handleConnect}
+		ondelete={markDirty}
+		onnodedragstop={markDirty}
 		zoomOnDoubleClick={false}
 		fitView
 		minZoom={0.5}
@@ -145,7 +156,10 @@
 	{snomedDisplayMap}
 	initialActionType={recModal.initialActionType}
 	initialRecommendationId={recModal.initialRecommendationId}
-	onConfirm={recModal.confirm}
+	onConfirm={(result) => {
+		markDirty();
+		recModal.confirm(result);
+	}}
 	onCancel={recModal.cancel}
 />
 
@@ -154,7 +168,10 @@
 	hasOtherEdges={edgeModal.hasOtherEdges}
 	hasExistingDefault={edgeModal.hasExistingDefault}
 	initialConstraint={edgeModal.initialConstraint}
-	onConfirm={edgeModal.confirm}
+	onConfirm={(constraint, label) => {
+		markDirty();
+		edgeModal.confirm(constraint, label);
+	}}
 	onCancel={edgeModal.cancel}
 />
 

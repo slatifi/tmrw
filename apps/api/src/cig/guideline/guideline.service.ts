@@ -7,7 +7,6 @@ import { DatabaseService } from '@/database/database.service';
 import { Guideline } from './entities/guideline.entity';
 import { ExpandedGuideline } from './entities/expanded-guideline.entity';
 import { copyGuideline } from './utils';
-import type { WorkflowData } from '@repo/shared-types';
 import { Workflow } from './entities/workflow.entity';
 
 @Injectable()

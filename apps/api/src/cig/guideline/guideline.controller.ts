@@ -13,6 +13,7 @@ import {
 import { GuidelineService } from './guideline.service';
 import { CreateGuidelineDto } from './dto/create-guideline.dto';
 import { UpdateGuidelineDto } from './dto/update-guideline.dto';
+import { UpdateWorkflowDto } from './dto/update-workflow.dto';
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
 import { ResourceOwnership } from '@/common/guards/resource-ownership.guard';
 import { ApiResponse } from '@nestjs/swagger';
@@ -65,5 +66,19 @@ export class GuidelineController {
 	@ResourceOwnership('guideline')
 	remove(@Param('id', ParseIntPipe) id: number) {
 		return this.guidelineService.remove(id);
+	}
+
+	@Get('workflow/:id')
+	getWorkflow(@Param('id', ParseIntPipe) id: number, @Session() session: UserSession) {
+		return this.guidelineService.getWorkflow(id, session.user.id);
+	}
+
+	@Post('workflow/:id')
+	@ResourceOwnership('guideline')
+	updateWorkflow(
+		@Param('id', ParseIntPipe) id: number,
+		@Body() updateWorkflowDto: UpdateWorkflowDto
+	) {
+		return this.guidelineService.updateWorkflow(id, updateWorkflowDto);
 	}
 }

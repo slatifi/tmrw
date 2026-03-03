@@ -1,7 +1,8 @@
-import { Guideline as GuidelineModel } from '@prisma/client';
+import { Guideline as GuidelineModel, Prisma } from '@prisma/client';
+import { Exclude } from 'class-transformer';
 
 export class Guideline implements GuidelineModel {
-	constructor(partial: Partial<Guideline>) {
+	constructor(partial: Partial<GuidelineModel>) {
 		Object.assign(this, partial);
 	}
 
@@ -12,4 +13,7 @@ export class Guideline implements GuidelineModel {
 	updatedAt: Date;
 	public: boolean;
 	userId: string;
+
+	@Exclude()
+	workflow: Prisma.JsonValue;
 }

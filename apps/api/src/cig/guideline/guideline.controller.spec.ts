@@ -4,6 +4,7 @@ import { GuidelineController } from './guideline.controller';
 import { GuidelineService } from './guideline.service';
 import { CreateGuidelineDto } from './dto/create-guideline.dto';
 import { UpdateGuidelineDto } from './dto/update-guideline.dto';
+import { UpdateWorkflowDto } from './dto/update-workflow.dto';
 import { Guideline } from './entities/guideline.entity';
 import { ExpandedGuideline } from './entities/expanded-guideline.entity';
 import { ParseIntPipe, ValidationPipe } from '@nestjs/common';
@@ -13,6 +14,7 @@ import {
 	expandedGuidelineStub,
 	guidelineCreateStub
 } from 'test/fixtures/guideline.stub';
+import { workflowStub } from 'test/fixtures/workflow.stub';
 import { sessionStub } from 'test/fixtures/session.stub';
 
 describe('GuidelineController', () => {
@@ -25,7 +27,9 @@ describe('GuidelineController', () => {
 			findAll: jest.fn(),
 			findOne: jest.fn(),
 			update: jest.fn(),
-			remove: jest.fn()
+			remove: jest.fn(),
+			getWorkflow: jest.fn(),
+			updateWorkflow: jest.fn()
 		} as any;
 
 		const module: TestingModule = await Test.createTestingModule({
@@ -126,6 +130,44 @@ describe('GuidelineController', () => {
 			const result = await controller.remove(1);
 			expect(result).toEqual(guidelineStub);
 			expect(service.remove).toHaveBeenCalledWith(1);
+		});
+	});
+
+	describe('getWorkflow', () => {
+		it('should return workflow for a guideline', async () => {
+			service.getWorkflow.mockResolvedValue(workflowStub);
+			// @ts-expect-error mocking session
+			const result = await controller.getWorkflow(1, sessionStub);
+			expect(result).toEqual(workflowStub);
+			expect(service.getWorkflow).toHaveBeenCalledWith(1, 'user-1');
+		});
+	});
+
+	describe('updateWorkflow', () => {
+		it('should update and return workflow', async () => {
+			service.updateWorkflow.mockResolvedValue(workflowStub);
+			// @ts-expect-error mocking session
+			const result = await controller.updateWorkflow(1, workflowStub, sessionStub);
+			expect(result).toEqual(workflowStub);
+			expect(service.updateWorkflow).toHaveBeenCalledWith(1, workflowStub);
+		});
+
+		it('should fail validation for missing nodes', async () => {
+			const invalidDto: any = { edges: [] };
+			const pipe = new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true });
+			await expect(
+				pipe.transform(invalidDto, { type: 'body', metatype: UpdateWorkflowDto })
+			).rejects.toThrow();
+		});
+
+		it('should fail validation for invalid node type', async () => {
+			const invalidDto = workflowStub;
+			// @ts-expect-error modifying node type to invalid value
+			invalidDto.nodes[0].type = 'invalid-type';
+			const pipe = new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true });
+			await expect(
+				pipe.transform(invalidDto, { type: 'body', metatype: UpdateWorkflowDto })
+			).rejects.toThrow();
 		});
 	});
 });

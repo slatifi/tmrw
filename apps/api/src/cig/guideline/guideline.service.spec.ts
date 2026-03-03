@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unsafe-argument */
 import { Test, TestingModule } from '@nestjs/testing';
 import { GuidelineService } from './guideline.service';
 import { DatabaseService } from '@/database/database.service';
@@ -12,6 +13,7 @@ import {
 
 import { mockReset } from 'jest-mock-extended';
 import { createMockDatabaseService } from 'test/utils';
+import { workflowStub } from 'test/fixtures/workflow.stub';
 
 describe('GuidelineService', () => {
 	let service: GuidelineService;
@@ -53,6 +55,7 @@ describe('GuidelineService', () => {
 			expect(result[0]).toBeInstanceOf(Guideline);
 			expect(db.guideline.findMany).toHaveBeenCalledWith({
 				where: { userId: 'user-1' },
+				omit: { workflow: true },
 				orderBy: { createdAt: 'desc' }
 			});
 		});
@@ -63,6 +66,7 @@ describe('GuidelineService', () => {
 			expect(result[0]).toBeInstanceOf(Guideline);
 			expect(db.guideline.findMany).toHaveBeenCalledWith({
 				where: { OR: [{ public: true }, { userId: 'user-1' }] },
+				omit: { workflow: true },
 				orderBy: { createdAt: 'desc' }
 			});
 		});
@@ -73,7 +77,10 @@ describe('GuidelineService', () => {
 			db.guideline.findUnique.mockResolvedValue(guidelineStub as Guideline);
 			const result = await service.findOne(1, false, 'user-1');
 			expect(result).toBeInstanceOf(Guideline);
-			expect(db.guideline.findUnique).toHaveBeenCalledWith({ where: { id: 1, userId: 'user-1' } });
+			expect(db.guideline.findUnique).toHaveBeenCalledWith({
+				where: { id: 1, userId: 'user-1' },
+				omit: { workflow: true }
+			});
 		});
 
 		it('should return an expanded guideline when deep=true', async () => {
@@ -82,6 +89,7 @@ describe('GuidelineService', () => {
 			expect(result).toBeInstanceOf(ExpandedGuideline);
 			expect(db.guideline.findFirst).toHaveBeenCalledWith({
 				where: { id: 1, OR: [{ public: true }, { userId: 'user-1' }] },
+				omit: { workflow: true },
 				include: {
 					recommendations: {
 						include: {
@@ -126,6 +134,37 @@ describe('GuidelineService', () => {
 			const result = await service.remove(1);
 			expect(result).toEqual(guidelineStub);
 			expect(db.guideline.delete).toHaveBeenCalledWith({ where: { id: 1 } });
+		});
+	});
+
+	describe('getWorkflow', () => {
+		it('should return workflow when guideline exists and user has access', async () => {
+			db.guideline.findFirst.mockResolvedValue({ workflow: workflowStub } as any);
+			const result = await service.getWorkflow(1, 'user-1');
+			expect(result).toEqual(workflowStub);
+			expect(db.guideline.findFirst).toHaveBeenCalledWith({
+				where: { id: 1, OR: [{ public: true }, { userId: 'user-1' }] },
+				select: { workflow: true }
+			});
+		});
+
+		it('should throw NotFoundException if guideline not found', async () => {
+			db.guideline.findFirst.mockResolvedValue(null);
+			await expect(service.getWorkflow(999, 'user-1')).rejects.toThrow(NotFoundException);
+		});
+	});
+
+	describe('updateWorkflow', () => {
+		it('should update and return workflow when user is owner', async () => {
+			db.guideline.findFirst.mockResolvedValue({ id: 1 } as any);
+			db.guideline.update.mockResolvedValue({ workflow: workflowStub } as any);
+			const result = await service.updateWorkflow(1, workflowStub);
+			expect(result).toEqual(workflowStub);
+			expect(db.guideline.update).toHaveBeenCalledWith({
+				where: { id: 1 },
+				data: { workflow: workflowStub },
+				select: { workflow: true }
+			});
 		});
 	});
 });

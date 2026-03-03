@@ -1,8 +1,60 @@
 import { z } from 'zod';
 
-/////////////////////////////////////////
-// HELPER FUNCTIONS
-/////////////////////////////////////////
+type JsonValue = string | number | boolean | null | { [key: string]: JsonValue } | JsonValue[];
+type InputJsonValue =
+	| string
+	| number
+	| boolean
+	| { toJSON(): unknown }
+	| { [key: string]: InputJsonValue | null }
+	| (InputJsonValue | null)[];
+
+export type NullableJsonInput = JsonValue | null | 'JsonNull' | 'DbNull';
+
+export const transformJsonNull = (v?: NullableJsonInput) => {
+	if (!v || v === 'DbNull') return 'DbNull';
+	if (v === 'JsonNull') return 'JsonNull';
+	return v;
+};
+
+export const JsonValueSchema = z.lazy(() =>
+	z.union([
+		z.string(),
+		z.number(),
+		z.boolean(),
+		z.literal(null),
+		z.record(
+			z.string(),
+			z.lazy(() => JsonValueSchema.optional())
+		),
+		z.array(z.lazy(() => JsonValueSchema))
+	])
+) as z.ZodType<JsonValue>;
+
+export type JsonValueType = z.infer<typeof JsonValueSchema>;
+
+export const NullableJsonValue = z
+	.union([JsonValueSchema, z.literal('DbNull'), z.literal('JsonNull')])
+	.nullable()
+	.transform((v) => transformJsonNull(v));
+
+export type NullableJsonValueType = z.infer<typeof NullableJsonValue>;
+
+export const InputJsonValueSchema = z.lazy(() =>
+	z.union([
+		z.string(),
+		z.number(),
+		z.boolean(),
+		z.object({ toJSON: z.any() }),
+		z.record(
+			z.string(),
+			z.lazy(() => z.union([InputJsonValueSchema, z.literal(null)]))
+		),
+		z.array(z.lazy(() => z.union([InputJsonValueSchema, z.literal(null)])))
+	])
+) as z.ZodType<InputJsonValue>;
+
+export type InputJsonValueType = z.infer<typeof InputJsonValueSchema>;
 
 /////////////////////////////////////////
 // ENUMS
@@ -102,14 +154,21 @@ export const GuidelineScalarFieldEnumSchema = z.enum([
 	'title',
 	'description',
 	'public',
+	'workflow',
 	'userId'
 ]);
 
 export const SortOrderSchema = z.enum(['asc', 'desc']);
 
+export const JsonNullValueInputSchema = z.enum(['JsonNull']).transform((value) => value);
+
 export const QueryModeSchema = z.enum(['default', 'insensitive']);
 
 export const NullsOrderSchema = z.enum(['first', 'last']);
+
+export const JsonNullValueFilterSchema = z
+	.enum(['DbNull', 'JsonNull', 'AnyNull'])
+	.transform((value) => value);
 
 export const DerivativeSchema = z.enum(['INCREASE', 'MAINTAIN', 'DECREASE']);
 
@@ -366,6 +425,7 @@ export const GuidelineSchema = z.object({
 	title: z.string(),
 	description: z.string().nullable(),
 	public: z.boolean(),
+	// omitted: // omitted: workflow: JsonValueSchema,
 	userId: z.string()
 });
 

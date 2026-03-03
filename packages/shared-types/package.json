@@ -4,9 +4,17 @@
 	"description": "Shared TypeScript types for the monorepo",
 	"type": "module",
 	"main": "dist/index.js",
+	"types": "dist/index.d.ts",
+	"exports": {
+		".": {
+			"import": "./dist/index.js",
+			"require": "./dist/cjs/index.js",
+			"types": "./dist/index.d.ts"
+		}
+	},
 	"scripts": {
 		"dev": "tsc --watch --preserveWatchOutput",
-		"build": "tsc",
+		"build": "tsc && tsc -p tsconfig.cjs.json && echo '{\"type\":\"commonjs\"}' > dist/cjs/package.json",
 		"check-types": "tsc --noEmit",
 		"format": "prettier --write .",
 		"lint": "eslint ."

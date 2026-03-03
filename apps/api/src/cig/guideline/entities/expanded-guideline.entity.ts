@@ -1,4 +1,5 @@
-import { Contribution, Recommendation, Transition } from '@prisma/client';
+import { Contribution, Prisma, Recommendation, Transition } from '@prisma/client';
+import { Exclude } from 'class-transformer';
 
 export class ExpandedGuideline {
 	constructor(partial: Partial<ExpandedGuideline>) {
@@ -12,6 +13,9 @@ export class ExpandedGuideline {
 	updatedAt: Date;
 	public: boolean;
 	userId: string;
+
+	@Exclude()
+	workflow: Prisma.JsonValue;
 
 	recommendations: (Recommendation & {
 		contributions: (Contribution & {

@@ -156,6 +156,8 @@ model Guideline {
   title           String
   description     String?
   public          Boolean          @default(false)
+  /// @zod.custom.omit(["model"])
+  workflow        Json             @default("{\"nodes\":[{\"id\":\"1\",\"type\":\"start\",\"position\":{\"x\":0,\"y\":0},\"data\":{}}],\"edges\":[]}")
   recommendations Recommendation[]
   user            User             @relation(fields: [userId], references: [id])
   userId          String

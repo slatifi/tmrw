@@ -1,10 +1,14 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { CreateGuidelineDto } from './dto/create-guideline.dto';
 import { UpdateGuidelineDto } from './dto/update-guideline.dto';
+import { UpdateWorkflowDto } from './dto/update-workflow.dto';
 import { DatabaseService } from '@/database/database.service';
 import { Guideline } from './entities/guideline.entity';
 import { ExpandedGuideline } from './entities/expanded-guideline.entity';
 import { copyGuideline } from './utils';
+import type { WorkflowData } from '@repo/shared-types';
+import { Workflow } from './entities/workflow.entity';
 
 @Injectable()
 export class GuidelineService {
@@ -27,6 +31,7 @@ export class GuidelineService {
 	async findAll(userId: string, mine: boolean = true) {
 		const where = mine ? { userId } : { OR: [{ public: true }, { userId }] };
 		const guidelines = await this.db.guideline.findMany({
+			omit: { workflow: true },
 			where,
 			orderBy: {
 				createdAt: 'desc'
@@ -40,6 +45,7 @@ export class GuidelineService {
 
 		const deepQuery = {
 			where: { id, OR: [{ public: true }, { userId }] },
+			omit: { workflow: true },
 			include: {
 				recommendations: {
 					include: {
@@ -58,7 +64,10 @@ export class GuidelineService {
 			if (!guideline) throw new NotFoundException(`Guideline with ID ${id} not found`);
 			return new ExpandedGuideline(guideline as ExpandedGuideline);
 		} else {
-			const guideline = await this.db.guideline.findUnique({ where: { id, userId } });
+			const guideline = await this.db.guideline.findUnique({
+				where: { id, userId },
+				omit: { workflow: true }
+			});
 			if (!guideline) throw new NotFoundException(`Guideline with ID ${id} not found`);
 			return new Guideline(guideline);
 		}
@@ -82,5 +91,26 @@ export class GuidelineService {
 		return await this.db.guideline.delete({
 			where: { id }
 		});
+	}
+
+	async getWorkflow(id: number, userId: string) {
+		const guideline = await this.db.guideline.findFirst({
+			where: { id, OR: [{ public: true }, { userId }] },
+			select: { workflow: true }
+		});
+
+		if (!guideline) throw new NotFoundException(`Guideline with ID ${id} not found`);
+		return new Workflow(guideline.workflow as unknown as Prisma.JsonValue);
+	}
+
+	async updateWorkflow(id: number, workflowDto: UpdateWorkflowDto) {
+		const updated = await this.db.guideline.update({
+			where: { id },
+			data: { workflow: workflowDto as unknown as Prisma.InputJsonValue },
+			select: { workflow: true }
+		});
+
+		if (!updated) throw new NotFoundException(`Guideline with ID ${id} not found`);
+		return new Workflow(updated.workflow as unknown as Prisma.JsonValue);
 	}
 }

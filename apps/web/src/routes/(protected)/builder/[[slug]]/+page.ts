@@ -1,11 +1,12 @@
 import { redirect } from '@sveltejs/kit';
 import type { PageLoad } from './$types';
-import type { GuidelineWithRelations } from '@repo/shared-types';
+import type { GuidelineWithRelations, WorkflowData } from '@repo/shared-types';
 import { getSnomedNames } from '$lib/stores/SnomedStore.svelte';
 import { fetchWithCredentials } from '$lib/utils';
 
 export const load: PageLoad = async ({ depends, params }) => {
 	let guideline: GuidelineWithRelations | null = null;
+	let workflow: WorkflowData | null = null;
 
 	let snomedDisplayMap: Map<string, string> = new Map();
 	if (params.slug) {
@@ -25,6 +26,17 @@ export const load: PageLoad = async ({ depends, params }) => {
 		}
 	}
 
+	if (guideline) {
+		try {
+			const res = await fetchWithCredentials(`/api/guideline/workflow/${guideline.id}`);
+			if (res.ok) {
+				workflow = await res.json();
+			}
+		} catch (err) {
+			console.error(err);
+		}
+	}
+
 	// Pre-fetch SNOMED display names for all codes in the guideline
 	if (guideline) {
 		const snomedCodes = new Set<string>();
@@ -41,6 +53,7 @@ export const load: PageLoad = async ({ depends, params }) => {
 
 	return {
 		guideline,
+		workflow,
 		snomedDisplayMap
 	};
 };

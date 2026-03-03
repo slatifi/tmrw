@@ -15,9 +15,24 @@
 
 	const { data }: PageProps = $props();
 
+	type Mode = 'recommendation' | 'workflow';
+
 	let selectedGuideline = $state(-1);
 	let selectedRecommendation = $state<number | null>(null);
-	let mode = $state<'recommendation' | 'workflow'>('recommendation');
+
+	let mode: Mode = $state('recommendation');
+	let workflowIsDirty = $state(false);
+
+	function onTabChange(newMode: string) {
+		if (mode === 'workflow' && newMode !== 'workflow' && workflowIsDirty) {
+			const confirmed = window.confirm(
+				'You have unsaved workflow changes. Are you sure you want to switch tabs? Your changes will be lost.'
+			);
+			if (!confirmed) return;
+			workflowIsDirty = false;
+		}
+		mode = newMode as Mode;
+	}
 
 	let recommendation = $derived.by(() => {
 		return data?.guideline?.recommendations.find((r) => r.id === selectedRecommendation) || null;
@@ -65,7 +80,7 @@
 	{#key data.guideline}
 		{#if data.guideline}
 			<div style:margin-left={selectRef?.clientWidth + 'px'} class="flex justify-center p-4">
-				<Tabs bind:value={mode}>
+				<Tabs value={mode} onValueChange={onTabChange}>
 					<List class="inline-flex rounded-md border bg-white shadow">
 						<Trigger
 							value="recommendation"
@@ -86,7 +101,13 @@
 			{#if mode === 'workflow'}
 				<SvelteFlowProvider>
 					<div style:margin-left={selectRef?.clientWidth + 'px'} class="flex justify-center px-4">
-						<WorkflowToolbar />
+						<WorkflowToolbar
+							guidelineId={data.guideline.id}
+							isDirty={workflowIsDirty}
+							onSaved={() => {
+								workflowIsDirty = false;
+							}}
+						/>
 					</div>
 
 					<div
@@ -97,6 +118,8 @@
 							<WorkflowEditor
 								recommendations={data.guideline.recommendations}
 								snomedDisplayMap={data.snomedDisplayMap}
+								initialWorkflow={data.workflow || null}
+								bind:isDirty={workflowIsDirty}
 							/>
 						</DragAndDrop>
 					</div>

@@ -35,6 +35,7 @@ export async function copyGuideline(
 			description: original.description,
 			public: false,
 			userId,
+			workflow: original.workflow ? original.workflow : undefined,
 			recommendations: {
 				create: original.recommendations.map((rec) => ({
 					action: rec.action,

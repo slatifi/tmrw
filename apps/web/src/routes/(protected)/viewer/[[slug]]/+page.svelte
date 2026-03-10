@@ -2,17 +2,24 @@
 	import type { PageProps } from './$types';
 	import { goto } from '$app/navigation';
 
+	import { Root as Tabs, Trigger, List } from '$lib/components/ui/tabs';
 	import * as Card from '$lib/components/ui/card';
 	import GuidelineRecommendation from '$lib/components/guideline/GuidelineRecommendation.svelte';
 	import SelectGuideline from '$lib/components/guideline/SelectGuideline.svelte';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import { CopyPlusIcon } from '@lucide/svelte';
 	import { fetchWithCredentials } from '$lib/utils';
+	import { SvelteFlowProvider } from '@xyflow/svelte';
+	import WorkflowViewer from '$lib/components/workflow/WorkflowViewer.svelte';
+	import WorkflowToolbar from '$lib/components/workflow/WorkflowToolbar.svelte';
 
 	const { data }: PageProps = $props();
 
+	type Mode = 'recommendation' | 'workflow';
+
 	let selectedGuideline = $state(-1);
 	let selectRef = $state<HTMLDivElement | null>(null);
+	let mode: Mode = $state('recommendation');
 
 	$effect(() => {
 		// If no guideline is selected, but there is one in the data, select it
@@ -72,79 +79,113 @@
 	</div>
 	{#key data.guideline}
 		{#if data.guideline}
-			<div class="absolute bottom-4 left-4 z-10">
-				<Card.Root style={`width:${selectRef?.clientWidth}px`} class="gap-3">
-					<Card.Header class="flex flex-col items-center justify-center overflow-hidden">
-						<Card.Title class="text-center text-base font-medium text-secondary-foreground">
-							{#if data?.guideline?.userId === data?.user.id}
-								You are the owner of this guideline
-							{:else}
-								Want to edit this guideline?
-							{/if}
-						</Card.Title>
-						<Card.Description class="ml-2 text-muted-foreground">
-							{#if data?.guideline?.userId === data?.user.id}
-								Edit it in the builder
-							{:else}
-								Make a copy
-							{/if}
-						</Card.Description>
-					</Card.Header>
-					<Card.Content
-						class="flex flex-col gap-4 pt-0 text-center text-sm text-wrap text-secondary-foreground"
-					>
-						{#if data?.guideline?.userId === data?.user.id}
-							<Button
-								variant="outline"
-								size="sm"
-								onclick={() => goto(`/builder/${data.guideline?.id}`)}>Go to Builder</Button
-							>
-						{:else}
-							<Button variant="outline" size="sm" onclick={handleCopy}
-								><CopyPlusIcon /> Duplicate and Modify</Button
-							>
-						{/if}
-					</Card.Content>
-				</Card.Root>
+			<div style:margin-left={selectRef?.clientWidth + 'px'} class="flex justify-center p-4">
+				<Tabs bind:value={mode}>
+					<List class="inline-flex rounded-md border bg-white shadow">
+						<Trigger
+							value="recommendation"
+							class="px-3 text-sm font-medium hover:bg-gray-50 data-[state=active]:bg-gray-100"
+						>
+							Recommendations
+						</Trigger>
+						<Trigger
+							value="workflow"
+							class="px-3 text-sm font-medium hover:bg-gray-50 data-[state=active]:bg-gray-100"
+						>
+							Workflow
+						</Trigger>
+					</List>
+				</Tabs>
 			</div>
-			<div
-				style:margin-left={selectRef?.clientWidth + 'px'}
-				class="h-full max-h-[90vh] overflow-y-auto p-4 pl-6"
-			>
-				<div class="grid max-w-6xl grid-cols-2 gap-20">
-					<!-- Left Column -->
-					<div class="ml-auto w-fit">
-						{#each leftColumnRecs as rec, i (rec.id)}
-							<GuidelineRecommendation
-								data={{
-									snomedDisplayMap: data.snomedDisplayMap,
-									recommendation: rec,
-									i: 2 * i,
-									isLeftColumn: true,
-									svelteFlow: false,
-									editable: false
-								}}
-							/>
-						{/each}
+
+			{#if mode === 'workflow'}
+				<SvelteFlowProvider>
+					<div style:margin-left={selectRef?.clientWidth + 'px'} class="flex justify-center px-4">
+						<WorkflowToolbar guidelineId={data.guideline.id} editing={false} />
 					</div>
 
-					<!-- Right Column -->
-					<div class="mr-auto w-fit">
-						{#each rightColumnRecs as rec, i (rec.id)}
-							<GuidelineRecommendation
-								data={{
-									snomedDisplayMap: data.snomedDisplayMap,
-									recommendation: rec,
-									i: 2 * i + 1,
-									isLeftColumn: false,
-									editable: false,
-									svelteFlow: false
-								}}
-							/>
-						{/each}
+					<div
+						style:margin-top={`calc(${selectRef?.clientHeight}px - var(--spacing)*30)`}
+						class="h-full max-h-[calc(100vh-var(--spacing)*53)] overflow-y-auto pt-4"
+					>
+						<WorkflowViewer initialWorkflow={data.workflow || null} />
+					</div>
+				</SvelteFlowProvider>
+			{:else}
+				<div class="absolute bottom-4 left-4 z-10">
+					<Card.Root style={`width:${selectRef?.clientWidth}px`} class="gap-3">
+						<Card.Header class="flex flex-col items-center justify-center overflow-hidden">
+							<Card.Title class="text-center text-base font-medium text-secondary-foreground">
+								{#if data?.guideline?.userId === data?.user.id}
+									You are the owner of this guideline
+								{:else}
+									Want to edit this guideline?
+								{/if}
+							</Card.Title>
+							<Card.Description class="ml-2 text-muted-foreground">
+								{#if data?.guideline?.userId === data?.user.id}
+									Edit it in the builder
+								{:else}
+									Make a copy
+								{/if}
+							</Card.Description>
+						</Card.Header>
+						<Card.Content
+							class="flex flex-col gap-4 pt-0 text-center text-sm text-wrap text-secondary-foreground"
+						>
+							{#if data?.guideline?.userId === data?.user.id}
+								<Button
+									variant="outline"
+									size="sm"
+									onclick={() => goto(`/builder/${data.guideline?.id}`)}>Go to Builder</Button
+								>
+							{:else}
+								<Button variant="outline" size="sm" onclick={handleCopy}
+									><CopyPlusIcon /> Duplicate and Modify</Button
+								>
+							{/if}
+						</Card.Content>
+					</Card.Root>
+				</div>
+				<div
+					style:margin-left={selectRef?.clientWidth + 'px'}
+					class="h-full max-h-[90vh] overflow-y-auto p-4 pl-6"
+				>
+					<div class="grid max-w-6xl grid-cols-2 gap-20">
+						<!-- Left Column -->
+						<div class="ml-auto w-fit">
+							{#each leftColumnRecs as rec, i (rec.id)}
+								<GuidelineRecommendation
+									data={{
+										snomedDisplayMap: data.snomedDisplayMap,
+										recommendation: rec,
+										i: 2 * i,
+										isLeftColumn: true,
+										svelteFlow: false,
+										editable: false
+									}}
+								/>
+							{/each}
+						</div>
+
+						<!-- Right Column -->
+						<div class="mr-auto w-fit">
+							{#each rightColumnRecs as rec, i (rec.id)}
+								<GuidelineRecommendation
+									data={{
+										snomedDisplayMap: data.snomedDisplayMap,
+										recommendation: rec,
+										i: 2 * i + 1,
+										isLeftColumn: false,
+										editable: false,
+										svelteFlow: false
+									}}
+								/>
+							{/each}
+						</div>
 					</div>
 				</div>
-			</div>
+			{/if}
 		{/if}
 	{/key}
 </div>

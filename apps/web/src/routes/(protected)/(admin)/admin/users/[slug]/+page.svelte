@@ -19,7 +19,7 @@
 	import TrashIcon from '@lucide/svelte/icons/trash';
 	import CheckCircleIcon from '@lucide/svelte/icons/check-circle';
 	import UserIcon from '@lucide/svelte/icons/user';
-	import Loader2Icon from '@lucide/svelte/icons/loader-2';
+	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
 	import MailIcon from '@lucide/svelte/icons/mail';
 	import CalendarIcon from '@lucide/svelte/icons/calendar';
 	import ShieldCheckIcon from '@lucide/svelte/icons/shield-check';
@@ -418,7 +418,7 @@
 			<Button variant="outline" onclick={() => (showBanDialog = false)}>Cancel</Button>
 			<Button variant="destructive" onclick={handleBanUser} disabled={actionLoading}>
 				{#if actionLoading}
-					<Loader2Icon class="animate-spin" />
+					<LoaderCircleIcon class="animate-spin" />
 				{:else}
 					Ban User
 				{/if}
@@ -440,7 +440,7 @@
 			<Button variant="outline" onclick={() => (showUnbanDialog = false)}>Cancel</Button>
 			<Button onclick={handleUnbanUser} disabled={actionLoading}>
 				{#if actionLoading}
-					<Loader2Icon class="animate-spin" />
+					<LoaderCircleIcon class="animate-spin" />
 				{:else}
 					Unban User
 				{/if}
@@ -463,7 +463,7 @@
 			<Button variant="outline" onclick={() => (showDeleteDialog = false)}>Cancel</Button>
 			<Button variant="destructive" onclick={handleDeleteUser} disabled={actionLoading}>
 				{#if actionLoading}
-					<Loader2Icon class="animate-spin" />
+					<LoaderCircleIcon class="animate-spin" />
 				{:else}
 					Delete User
 				{/if}
@@ -483,7 +483,7 @@
 			<Button variant="outline" onclick={() => (showVerifyDialog = false)}>Cancel</Button>
 			<Button onclick={handleVerifyEmail} disabled={actionLoading}>
 				{#if actionLoading}
-					<Loader2Icon class="animate-spin" />
+					<LoaderCircleIcon class="animate-spin" />
 				{:else}
 					Verify Email
 				{/if}
@@ -506,7 +506,7 @@
 			<Button variant="outline" onclick={() => (showImpersonateDialog = false)}>Cancel</Button>
 			<Button onclick={handleImpersonate} disabled={actionLoading}>
 				{#if actionLoading}
-					<Loader2Icon class="animate-spin" />
+					<LoaderCircleIcon class="animate-spin" />
 				{:else}
 					Impersonate
 				{/if}
@@ -529,7 +529,7 @@
 			<Button variant="outline" onclick={() => (showImpersonateDialog = false)}>Cancel</Button>
 			<Button onclick={handleToggleRole} disabled={actionLoading}>
 				{#if actionLoading}
-					<Loader2Icon class="animate-spin" />
+					<LoaderCircleIcon class="animate-spin" />
 				{:else}
 					Change Role
 				{/if}

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Loader2Icon, CheckIcon, ChevronsUpDownIcon } from '@lucide/svelte';
+	import { LoaderCircleIcon, CheckIcon, ChevronsUpDownIcon } from '@lucide/svelte';
 
 	import * as Card from '$lib/components/ui/card';
 	import * as Command from '$lib/components/ui/command';
@@ -153,7 +153,7 @@
 		{#if onSubmit}
 			<Button size="sm" variant="default" class="mt-4 w-full" {disabled} onclick={onSubmit}>
 				{#if disabled}
-					<Loader2Icon class="mr-2 h-4 w-4 animate-spin" />
+					<LoaderCircleIcon class="mr-2 h-4 w-4 animate-spin" />
 				{:else}
 					{submitText}
 				{/if}

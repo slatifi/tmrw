@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Loader2Icon } from '@lucide/svelte';
+	import { LoaderCircleIcon } from '@lucide/svelte';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
 	import { Label } from '$lib/components/ui/label';
@@ -137,7 +137,7 @@
 			<Button variant="outline" disabled={loading} onclick={() => (open = false)}>Cancel</Button>
 			<Button disabled={loading} onclick={handleSubmit}>
 				{#if loading}
-					<Loader2Icon class="mr-2 h-4 w-4 animate-spin" />
+					<LoaderCircleIcon class="mr-2 h-4 w-4 animate-spin" />
 				{/if}
 				Create
 			</Button>

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
-	import { Loader2Icon, Trash2Icon } from '@lucide/svelte';
+	import { LoaderCircleIcon, Trash2Icon } from '@lucide/svelte';
 	import { invalidate } from '$app/navigation';
 	import { fetchWithCredentials } from '$lib/utils';
 
@@ -82,7 +82,7 @@
 				class="flex items-center"
 			>
 				{#if loading}
-					<Loader2Icon class="h-4 w-4 animate-spin" />
+					<LoaderCircleIcon class="h-4 w-4 animate-spin" />
 				{:else}
 					<Trash2Icon class="h-4 w-4" />
 				{/if}

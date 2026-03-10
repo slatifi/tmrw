@@ -7,6 +7,7 @@
 
 	import CodeCheckField from './conditions/CodeCheckField.svelte';
 	import AgeCheckField from './conditions/AgeCheckField.svelte';
+	import NumericCheckField from './conditions/NumericCheckField.svelte';
 
 	import {
 		CONDITION_TYPES,
@@ -103,6 +104,15 @@
 						validation = `Condition ${i + 1}: Age is required.`;
 						return false;
 					}
+				}
+			} else if (c.type === 'numeric_check') {
+				if (!c.snomedCode) {
+					validation = `Condition ${i + 1}: Please select a SNOMED code.`;
+					return false;
+				}
+				if (c.value == null) {
+					validation = `Condition ${i + 1}: A comparison value is required.`;
+					return false;
 				}
 			}
 		}
@@ -220,6 +230,8 @@
 							<CodeCheckField {condition} onChange={(updated) => updateCondition(i, updated)} />
 						{:else if condition.type === 'age_check'}
 							<AgeCheckField {condition} onChange={(updated) => updateCondition(i, updated)} />
+						{:else if condition.type === 'numeric_check'}
+							<NumericCheckField {condition} onChange={(updated) => updateCondition(i, updated)} />
 						{/if}
 					</div>
 

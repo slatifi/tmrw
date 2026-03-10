@@ -65,6 +65,11 @@
 	const rightColumnRecs = $derived.by(() => {
 		return data?.guideline?.recommendations.filter((_, i) => i % 2 === 1) || [];
 	});
+	const recsInWorkflow = $derived.by(() => {
+		return data?.workflow?.nodes
+			.filter((n) => n.type === 'recommendation')
+			.map((n) => n.data.recommendationId) as number[];
+	});
 </script>
 
 <div
@@ -131,6 +136,7 @@
 					bind:recommendationId={selectedRecommendation}
 					{recommendation}
 					snomedDisplayMap={data.snomedDisplayMap}
+					{recsInWorkflow}
 				/>
 				<div
 					style:margin-left={selectRef?.clientWidth + 'px'}

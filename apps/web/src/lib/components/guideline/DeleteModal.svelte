@@ -11,7 +11,8 @@
 		resourceId,
 		resourceTitle,
 		onDelete,
-		invalidationRoute = ''
+		invalidationRoute = '',
+		errorText
 	}: {
 		open?: boolean;
 		resourceType: string;
@@ -19,6 +20,7 @@
 		resourceTitle?: string;
 		onDelete?: () => void;
 		invalidationRoute?: string;
+		errorText?: string;
 	} = $props();
 
 	let loading = $state(false);
@@ -68,12 +70,15 @@
 				>{resourceTitle}</strong
 			>"? This action cannot be undone.
 		</div>
+		{#if errorText}
+			<div class="mt-3 text-center text-sm text-destructive italic">{errorText}</div>
+		{/if}
 		<Dialog.Footer>
 			<Button variant="outline" onclick={() => (open = false)} disabled={loading}>Cancel</Button>
 			<Button
 				variant="destructive"
 				onclick={handleDelete}
-				disabled={loading}
+				disabled={loading || !!errorText}
 				class="flex items-center"
 			>
 				{#if loading}

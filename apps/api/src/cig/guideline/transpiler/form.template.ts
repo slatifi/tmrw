@@ -96,6 +96,42 @@ export const gatherForm = (guidelineId: string) => {
 				id: 'Field_codelist',
 				path: 'codelist',
 				disableCollapse: true
+			},
+			{
+				label: 'Numerics',
+				components: [
+					{
+						label: 'Code',
+						type: 'textfield',
+						layout: {
+							row: 'Row_7',
+							columns: null
+						},
+						id: 'Field_numerics_code',
+						key: 'code'
+					},
+					{
+						label: 'Value',
+						type: 'number',
+						layout: {
+							row: 'Row_8',
+							columns: null
+						},
+						id: 'Field_numerics_value',
+						key: 'value'
+					}
+				],
+				showOutline: true,
+				isRepeating: true,
+				allowAddRemove: true,
+				defaultRepetitions: 1,
+				type: 'dynamiclist',
+				layout: {
+					row: 'Row_9',
+					columns: null
+				},
+				id: 'Field_numerics',
+				path: 'numerics'
 			}
 		],
 		type: 'default',

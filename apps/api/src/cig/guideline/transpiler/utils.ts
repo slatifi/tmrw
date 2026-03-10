@@ -37,6 +37,14 @@ export function conditionToFeel(condition: Condition): string {
 			} else {
 				throw Error(`Unsupported age check operator: ${condition.operator}`);
 			}
+		case 'numeric_check': {
+			const match = `numerics[code = "${condition.snomedCode}"][1]`;
+			const op = condition.operator === 'gt' ? '&gt;' : '&lt;';
+			if (condition.operator !== 'gt' && condition.operator !== 'lt') {
+				throw Error(`Unsupported numeric check operator: ${condition.operator}`);
+			}
+			return `(if ${match} != null then ${match}.value ${op} ${condition.value} else false)`;
+		}
 		default:
 			throw new Error('Unsupported condition type');
 	}

@@ -17,12 +17,13 @@ export interface RecommendationNodeData {
 	displayName: string;
 }
 
-export const CONDITION_TYPES = ['code_check', 'age_check'] as const;
+export const CONDITION_TYPES = ['code_check', 'age_check', 'numeric_check'] as const;
 export type ConditionType = (typeof CONDITION_TYPES)[number];
 
 export const CONDITION_TYPE_LABELS: Record<ConditionType, string> = {
 	code_check: 'Code Check',
-	age_check: 'Age Check'
+	age_check: 'Age Check',
+	numeric_check: 'Numeric Check'
 } as const;
 
 export interface CodeCheckCondition {
@@ -40,7 +41,15 @@ export interface AgeCheckCondition {
 	ageMax?: number;
 }
 
-export type Condition = CodeCheckCondition | AgeCheckCondition;
+export interface NumericCheckCondition {
+	type: 'numeric_check';
+	snomedCode: string;
+	snomedDisplay: string;
+	operator: 'gt' | 'lt';
+	value?: number;
+}
+
+export type Condition = CodeCheckCondition | AgeCheckCondition | NumericCheckCondition;
 export type GroupOperator = 'AND' | 'OR';
 
 export interface ConditionGroup {
@@ -102,6 +111,14 @@ export function createEmptyCondition(type: ConditionType): Condition {
 			return { type: 'code_check', snomedCode: '', snomedDisplay: '', has: true };
 		case 'age_check':
 			return { type: 'age_check', operator: 'gt', age: undefined };
+		case 'numeric_check':
+			return {
+				type: 'numeric_check',
+				snomedCode: '',
+				snomedDisplay: '',
+				operator: 'gt',
+				value: undefined
+			};
 	}
 }
 
@@ -120,6 +137,12 @@ function conditionToLabel(condition: Condition): string {
 				case 'between':
 					return `age ${condition.ageMin ?? '?'}-${condition.ageMax ?? '?'}`;
 			}
+		}
+		// eslint-disable-next-line no-fallthrough
+		case 'numeric_check': {
+			const name = condition.snomedDisplay || condition.snomedCode;
+			const op = condition.operator === 'gt' ? '>' : '<';
+			return `${name} ${op} ${condition.value ?? '?'}`;
 		}
 	}
 }

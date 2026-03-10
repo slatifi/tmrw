@@ -8,6 +8,7 @@ export {
 	type Condition,
 	type CodeCheckCondition,
 	type AgeCheckCondition,
+	type NumericCheckCondition,
 	type GroupOperator,
 	type ConditionGroup,
 	type EdgeConstraint,

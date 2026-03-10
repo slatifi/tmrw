@@ -23,11 +23,12 @@
 
 	interface Props {
 		guidelineId: number;
-		isDirty: boolean;
+		isDirty?: boolean;
 		onSaved?: () => void;
+		editing?: boolean;
 	}
 
-	let { guidelineId, isDirty, onSaved }: Props = $props();
+	let { guidelineId, isDirty = false, onSaved, editing = true }: Props = $props();
 
 	let isSaving = $state(false);
 
@@ -237,7 +238,7 @@
 	}
 
 	async function exportWorkflow() {
-		if (isDirty) saveWorkflow(true);
+		if (isDirty && editing) saveWorkflow(true);
 
 		let name = '';
 		const file = await fetchWithCredentials(`/api/guideline/workflow/${guidelineId}/bpmn`, {
@@ -257,25 +258,27 @@
 </script>
 
 <div class="flex flex-col items-center gap-2">
-	<div class="flex items-center gap-2">
-		<Button variant="outline" size="sm" onclick={() => validate()}>
-			<CircleCheckBigIcon class="mr-1.5 h-4 w-4" />
-			Validate
-		</Button>
-		<Button variant="outline" size="sm" onclick={() => autoLayout()}>
-			<LayoutDashboardIcon class="mr-1.5 h-4 w-4" />
-			Auto-layout
-		</Button>
-		<Button
-			variant="outline"
-			size="sm"
-			onclick={() => saveWorkflow()}
-			disabled={!isDirty || isSaving}
-		>
-			<SaveIcon class="mr-1.5 h-4 w-4" />
-			{isSaving ? 'Saving...' : 'Save'}
-		</Button>
-	</div>
+	{#if editing}
+		<div class="flex items-center gap-2">
+			<Button variant="outline" size="sm" onclick={() => validate()}>
+				<CircleCheckBigIcon class="mr-1.5 h-4 w-4" />
+				Validate
+			</Button>
+			<Button variant="outline" size="sm" onclick={() => autoLayout()}>
+				<LayoutDashboardIcon class="mr-1.5 h-4 w-4" />
+				Auto-layout
+			</Button>
+			<Button
+				variant="outline"
+				size="sm"
+				onclick={() => saveWorkflow()}
+				disabled={!isDirty || isSaving}
+			>
+				<SaveIcon class="mr-1.5 h-4 w-4" />
+				{isSaving ? 'Saving...' : 'Save'}
+			</Button>
+		</div>
+	{/if}
 	<div class="flex items-center gap-2">
 		<Button variant="outline" size="sm" onclick={saveToPng}>
 			<ImageIcon class="mr-1.5 h-4 w-4" />

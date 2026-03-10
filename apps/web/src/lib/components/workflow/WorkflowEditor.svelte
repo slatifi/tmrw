@@ -19,6 +19,7 @@
 	import ChoiceNode from './nodes/ChoiceNode.svelte';
 	import StartNode from './nodes/StartNode.svelte';
 	import PauseNode from './nodes/PauseNode.svelte';
+	import StopNode from './nodes/StopNode.svelte';
 
 	import RecommendationNodeModal from './modals/RecommendationNodeModal.svelte';
 	import EdgeConstraintModal from './modals/EdgeConstraintModal.svelte';
@@ -31,7 +32,6 @@
 	import { useDoubleClick } from './hooks/useDoubleClick.svelte';
 	import { useDragDropHandlers } from './hooks/useDragDrop.svelte';
 	import { deserialise } from './serialise';
-	import StopNode from './nodes/StopNode.svelte';
 
 	interface Props {
 		isDirty: boolean;

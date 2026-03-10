@@ -145,6 +145,14 @@ export const choiceNode = (
 `;
 };
 
+export const stopNode = (id: string, incomingBpmn: string): string => {
+	return `
+      <bpmn:endEvent id="Node_${id}">
+        ${incomingBpmn}
+      </bpmn:endEvent>
+`;
+};
+
 export const decisionNode = (
 	id: string,
 	defaultNode: string | null,

@@ -23,7 +23,8 @@ import {
 	pauseNode,
 	recommendationNode,
 	decisionEdge,
-	mainBpmn
+	mainBpmn,
+	stopNode
 } from './bpmn.template';
 import JSZip from 'jszip';
 
@@ -108,6 +109,9 @@ class BpmnTranspiler {
 					break;
 				case 'start':
 					break;
+				case 'stop':
+					this.generateStopNode(node.id);
+					break;
 				default:
 					throw new Error(`Unsupported node type: ${node.type}`);
 			}
@@ -127,6 +131,10 @@ class BpmnTranspiler {
 
 	private generatePauseNode(id: string): void {
 		this.xmls.push(pauseNode(id, this._generateIncomingFlows(id), this._generateOutgoingFlows(id)));
+	}
+
+	private generateStopNode(id: string): void {
+		this.xmls.push(stopNode(id, this._generateIncomingFlows(id)));
 	}
 
 	private generateChoiceNode(id: string): void {

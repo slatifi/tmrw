@@ -20,6 +20,7 @@
 		recommendationId: number | null;
 		recommendation: Recommendation | null;
 		snomedDisplayMap: Map<string, string>;
+		recsInWorkflow?: number[];
 	}
 
 	let {
@@ -28,7 +29,8 @@
 		ref = $bindable(null),
 		recommendationId = $bindable(null),
 		recommendation,
-		snomedDisplayMap
+		snomedDisplayMap,
+		recsInWorkflow = []
 	}: Props = $props();
 
 	let tempTitle = $state('');
@@ -208,6 +210,9 @@
 							'Recommendation'}
 						invalidationRoute="guideline"
 						onDelete={() => (recommendationId = null)}
+						errorText={recsInWorkflow.includes(recommendationId)
+							? 'Cannot delete a recommendation that is part of the workflow. Please remove it from the workflow first.'
+							: undefined}
 					/>
 					<Button
 						variant="destructive"

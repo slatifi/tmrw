@@ -6,7 +6,9 @@
 	"transform": {
 		"^.+\\.(t|j)s$": "ts-jest"
 	},
-	"transformIgnorePatterns": ["/node_modules/(?!.*(better-auth|@noble|jose)/)"],
+	"transformIgnorePatterns": [
+		"/node_modules/(?!.*(better-auth|@noble|jose|bpmn-auto-layout|bpmn-moddle|moddle|moddle-xml|min-dash|saxen)/)"
+	],
 	"moduleNameMapper": {
 		"^(\\.{1,2}/.*)\\.js$": "$1",
 		"@/(.*)": "<rootDir>/../src/$1"

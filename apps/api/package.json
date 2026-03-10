@@ -90,7 +90,7 @@
       "test/(.*)": "<rootDir>/../test/$1"
     },
     "transformIgnorePatterns": [
-      "/node_modules/(?!.*(better-auth|@noble|jose)/)"
+      "/node_modules/(?!.*(better-auth|@noble|jose|bpmn-auto-layout|bpmn-moddle|moddle|moddle-xml|min-dash|saxen)/)"
     ],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node"

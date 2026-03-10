@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { cn } from '$lib/utils';
-	import { HourglassIcon } from '@lucide/svelte';
+	import { PauseIcon } from '@lucide/svelte';
 	import { type BaseOutline } from './types';
 
 	let {
@@ -24,5 +24,5 @@
 	role="button"
 	tabindex="0"
 >
-	<HourglassIcon class="h-full w-full" style="padding: {0.7 * scale}rem;" />
+	<PauseIcon class="h-full w-full" style="padding: {0.7 * scale}rem;" />
 </div>

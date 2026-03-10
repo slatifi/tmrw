@@ -17,7 +17,7 @@
 		type EdgeConstraint,
 		type GroupOperator
 	} from '../types';
-	import { constraintToLabel } from '../constraint-labels';
+	import { constraintToLabel } from '@repo/shared-types';
 
 	interface Props {
 		open: boolean;

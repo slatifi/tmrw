@@ -8,8 +8,10 @@ import {
 	Delete,
 	ParseIntPipe,
 	Query,
-	ParseBoolPipe
+	ParseBoolPipe,
+	StreamableFile
 } from '@nestjs/common';
+import { Readable } from 'stream';
 import { GuidelineService } from './guideline.service';
 import { CreateGuidelineDto } from './dto/create-guideline.dto';
 import { UpdateGuidelineDto } from './dto/update-guideline.dto';
@@ -80,5 +82,16 @@ export class GuidelineController {
 		@Body() updateWorkflowDto: UpdateWorkflowDto
 	) {
 		return this.guidelineService.updateWorkflow(id, updateWorkflowDto);
+	}
+
+	@Get('workflow/:id/bpmn')
+	async getWorkflowBpmn(@Param('id', ParseIntPipe) id: number, @Session() session: UserSession) {
+		const nodeStream = await this.guidelineService.exportBpmn(id, session.user.id);
+		const stream = new Readable().wrap(nodeStream);
+
+		return new StreamableFile(stream, {
+			type: 'application/zip',
+			disposition: `attachment; filename="guideline_${id}.zip"`
+		});
 	}
 }

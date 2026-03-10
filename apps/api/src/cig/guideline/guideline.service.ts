@@ -8,6 +8,8 @@ import { Guideline } from './entities/guideline.entity';
 import { ExpandedGuideline } from './entities/expanded-guideline.entity';
 import { copyGuideline } from './utils';
 import { Workflow } from './entities/workflow.entity';
+import BpmnTranspiler from './transpiler/BpmnTranspiler';
+import { WorkflowData } from '@repo/shared-types';
 
 @Injectable()
 export class GuidelineService {
@@ -111,5 +113,22 @@ export class GuidelineService {
 
 		if (!updated) throw new NotFoundException(`Guideline with ID ${id} not found`);
 		return new Workflow(updated.workflow as unknown as Prisma.JsonValue);
+	}
+
+	async exportBpmn(id: number, userId: string) {
+		const guideline = await this.db.guideline.findFirst({
+			where: { id, OR: [{ public: true }, { userId }] },
+			select: { workflow: true, title: true }
+		});
+
+		if (!guideline) throw new NotFoundException(`Guideline with ID ${id} not found`);
+
+		const transpiler = new BpmnTranspiler(
+			guideline.title,
+			id.toString(),
+			guideline.workflow as unknown as WorkflowData
+		);
+
+		return BpmnTranspiler.filesToZip(guideline.title, await transpiler.transpile());
 	}
 }

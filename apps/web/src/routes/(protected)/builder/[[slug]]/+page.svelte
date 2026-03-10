@@ -111,7 +111,7 @@
 					</div>
 
 					<div
-						style:margin-top={`calc(${selectRef?.clientHeight}px - var(--spacing)*20)`}
+						style:margin-top={`calc(${selectRef?.clientHeight}px - var(--spacing)*30)`}
 						class="h-full max-h-[calc(100vh-var(--spacing)*53)] overflow-y-auto pt-4"
 					>
 						<DragAndDrop>

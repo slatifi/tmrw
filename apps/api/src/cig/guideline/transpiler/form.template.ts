@@ -14,7 +14,7 @@ export const choiceForm = (
 					columns: null
 				},
 				id: 'Field_choice',
-				key: 'ace'
+				key: `choice_${choiceId}`
 			}
 		],
 		type: 'default',

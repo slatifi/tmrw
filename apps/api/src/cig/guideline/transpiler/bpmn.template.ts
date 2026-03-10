@@ -7,7 +7,7 @@ export const mainBpmn = (
 	return `
 <?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_0le0kia" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.37.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.7.0">
-  <bpmn:process id="guidline_${id}" name="${name}" isExecutable="true">
+  <bpmn:process id="guideline_${id}" name="${name}" isExecutable="true">
     <bpmn:startEvent id="StartEvent_1">
       <bpmn:extensionElements>
         <zeebe:properties>
@@ -35,11 +35,11 @@ export const mainBpmn = (
         <bpmn:terminateEventDefinition id="TerminateEventDefinition_end" />
       </bpmn:endEvent>
     </bpmn:subProcess>
-    <bpmn:subProcess id="Activity_subprocess_main">
+    <bpmn:subProcess id="Activity_subprocess_main" name="Guideline logic">
       <bpmn:incoming>Flow_gather_main</bpmn:incoming>
       <bpmn:outgoing>Flow_main_end</bpmn:outgoing>
       <bpmn:startEvent id="Node_1">
-        <bpmn:outgoing>${firstChildId}</bpmn:outgoing>
+        <bpmn:outgoing>Flow_1_${firstChildId}</bpmn:outgoing>
       </bpmn:startEvent>
       ${children}
     </bpmn:subProcess>
@@ -77,15 +77,21 @@ export const mainBpmn = (
 `;
 };
 
-export const incomingFlow = (flowId: string): string => {
+export const incomingFlow = (sourceId: string, targetId: string) => {
 	return `
-      <bpmn:incoming>Flow_${flowId}</bpmn:incoming>
+      <bpmn:incoming>Flow_${sourceId}_${targetId}</bpmn:incoming>
 `;
 };
 
-export const edge = (edgeId: string, sourceId: string, targetId: string): string => {
+export const outgoingFlow = (sourceId: string, targetId: string) => {
 	return `
-      <bpmn:sequenceFlow id="Flow_${edgeId}" sourceRef="Node_${sourceId}" targetRef="Node_${targetId}" />
+      <bpmn:outgoing>Flow_${sourceId}_${targetId}</bpmn:outgoing>
+`;
+};
+
+export const edge = (sourceId: string, targetId: string): string => {
+	return `
+      <bpmn:sequenceFlow id="Flow_${sourceId}_${targetId}" sourceRef="Node_${sourceId}" targetRef="Node_${targetId}" />
 `;
 };
 
@@ -93,7 +99,7 @@ export const recommendationNode = (
 	id: string,
 	displayName: string,
 	incomingBpmn: string,
-	outgoingId: string
+	outgoingBpmn: string
 ): string => {
 	return `
       <bpmn:userTask id="Node_${id}" name="${displayName}">
@@ -101,26 +107,31 @@ export const recommendationNode = (
           <zeebe:userTask />
         </bpmn:extensionElements>
         ${incomingBpmn}
-        <bpmn:outgoing>Flow_${outgoingId}</bpmn:outgoing>
+		${outgoingBpmn}
       </bpmn:userTask>
 `;
 };
 
-export const pauseNode = (id: string, incomingBpmn: string, outgoingId: string): string => {
+export const pauseNode = (id: string, incomingBpmn: string, outgoingBpmn: string): string => {
 	return `
       <bpmn:intermediateCatchEvent id="Node_${id}">
         <bpmn:messageEventDefinition id="Event_${id}" messageRef="Message_uncontrolled" />
         ${incomingBpmn}
-        <bpmn:outgoing>Flow_${outgoingId}</bpmn:outgoing>
+		${outgoingBpmn}
       </bpmn:intermediateCatchEvent>
 `;
 };
 
-export const choiceNode = (id: string, incomingBpmn: string, outgoingBpmn: string): string => {
+export const choiceNode = (
+	guidelineId: string,
+	id: string,
+	incomingBpmn: string,
+	outgoingBpmn: string
+): string => {
 	return `
       <bpmn:userTask id="Node_${id}_in" name="Treatment choice">
         <bpmn:extensionElements>
-          <zeebe:formDefinition formId="choice_${id}_form" />
+          <zeebe:formDefinition formId="guideline_${guidelineId}_choice_${id}_form" />
           <zeebe:userTask />
         </bpmn:extensionElements>
         ${incomingBpmn}
@@ -136,13 +147,13 @@ export const choiceNode = (id: string, incomingBpmn: string, outgoingBpmn: strin
 
 export const decisionNode = (
 	id: string,
-	defaultEdge: string | null,
+	defaultNode: string | null,
 	incomingBpmn: string,
 	outgoingBpmn: string
 ): string => {
-	const defaultText = defaultEdge ? `default="Flow_${defaultEdge}"` : '';
+	const defaultText = defaultNode ? `default="Flow_${id}_${defaultNode}"` : '';
 	return `
-      <bpmn:exclusiveGateway id="Node_${id}" ${defaultEdge ? defaultText : ''}>
+      <bpmn:exclusiveGateway id="Node_${id}" ${defaultNode ? defaultText : ''}>
         ${incomingBpmn}
         ${outgoingBpmn}
       </bpmn:exclusiveGateway>
@@ -150,15 +161,14 @@ export const decisionNode = (
 };
 
 export const decisionEdge = (
-	edgeId: string,
 	sourceId: string,
 	targetId: string,
-	label: string | null,
-	cond: string
+	cond: string,
+	label?: string
 ): string => {
 	const labelText = label ? `name="${label}"` : '';
 	return `
-      <bpmn:sequenceFlow id="Flow_${edgeId}" ${labelText} sourceRef="${sourceId}" targetRef="${targetId}">
+      <bpmn:sequenceFlow id="Flow_${sourceId}_${targetId}" ${labelText} sourceRef="Node_${sourceId}" targetRef="Node_${targetId}">
         <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=${cond}</bpmn:conditionExpression>
       </bpmn:sequenceFlow>
 `;

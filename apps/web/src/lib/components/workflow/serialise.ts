@@ -1,7 +1,6 @@
 import type { Node, Edge } from '@xyflow/svelte';
 import type { WorkflowData, WorkflowNode, WorkflowEdge, EdgeConstraint } from '@repo/shared-types';
-import { DEFAULT_WORKFLOW } from '@repo/shared-types';
-import { constraintToLabel } from './constraint-labels';
+import { DEFAULT_WORKFLOW, constraintToLabel } from '@repo/shared-types';
 
 export function serialise(nodes: Node[], edges: Edge[]): WorkflowData {
 	if (nodes.length === 0) {

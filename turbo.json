@@ -9,7 +9,8 @@
     },
     "dev": {
       "persistent": true,
-      "cache": false
+      "cache": false,
+      "dependsOn": ["@repo/shared-types#build"]
     },
     "format": {
       "cache": false,

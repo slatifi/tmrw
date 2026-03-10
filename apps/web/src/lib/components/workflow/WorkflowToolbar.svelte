@@ -9,7 +9,13 @@
 	import { toPng } from 'html-to-image';
 	import dagre from '@dagrejs/dagre';
 	import { Button } from '$lib/components/ui/button';
-	import { LayoutDashboardIcon, ImageIcon, CircleCheckBigIcon, SaveIcon } from '@lucide/svelte';
+	import {
+		LayoutDashboardIcon,
+		ImageIcon,
+		CircleCheckBigIcon,
+		SaveIcon,
+		SquareArrowOutUpRight
+	} from '@lucide/svelte';
 	import { messageStore } from '$lib/stores/MessageStore.svelte';
 	import { serialise } from './serialise';
 	import { fetchWithCredentials } from '$lib/utils';
@@ -139,7 +145,7 @@
 		}
 	}
 
-	async function saveWorkflow() {
+	async function saveWorkflow(succeedQuietly: boolean = false) {
 		if (isSaving) return;
 		const isValid = validate(true);
 		if (!isValid) return;
@@ -159,7 +165,9 @@
 			});
 
 			if (res.ok) {
-				messageStore.addMessage('success', 'Workflow saved.');
+				if (!succeedQuietly) {
+					messageStore.addMessage('success', 'Workflow saved successfully.');
+				}
 				onSaved?.();
 				await invalidate('/api/guideline/workflow/' + guidelineId);
 			} else {
@@ -227,23 +235,55 @@
 				messageStore.addMessage('error', 'Failed to export workflow as PNG.');
 			});
 	}
+
+	async function exportWorkflow() {
+		if (isDirty) saveWorkflow(true);
+
+		let name = '';
+		const file = await fetchWithCredentials(`/api/guideline/workflow/${guidelineId}/bpmn`, {
+			method: 'GET'
+		}).then((res) => {
+			name =
+				res.headers.get('content-disposition')?.match(/filename="(.+)"/)?.[1] ||
+				`guideline_${guidelineId}.zip`;
+			return res.blob();
+		});
+
+		const link = document.createElement('a');
+		link.download = name;
+		link.href = URL.createObjectURL(file);
+		link.click();
+	}
 </script>
 
-<div class="flex items-center gap-2">
-	<Button variant="outline" size="sm" onclick={() => validate()}>
-		<CircleCheckBigIcon class="mr-1.5 h-4 w-4" />
-		Validate
-	</Button>
-	<Button variant="outline" size="sm" onclick={() => autoLayout()}>
-		<LayoutDashboardIcon class="mr-1.5 h-4 w-4" />
-		Auto-layout
-	</Button>
-	<Button variant="outline" size="sm" onclick={saveToPng}>
-		<ImageIcon class="mr-1.5 h-4 w-4" />
-		Save to PNG
-	</Button>
-	<Button variant="outline" size="sm" onclick={saveWorkflow} disabled={!isDirty || isSaving}>
-		<SaveIcon class="mr-1.5 h-4 w-4" />
-		{isSaving ? 'Saving...' : 'Save'}
-	</Button>
+<div class="flex flex-col items-center gap-2">
+	<div class="flex items-center gap-2">
+		<Button variant="outline" size="sm" onclick={() => validate()}>
+			<CircleCheckBigIcon class="mr-1.5 h-4 w-4" />
+			Validate
+		</Button>
+		<Button variant="outline" size="sm" onclick={() => autoLayout()}>
+			<LayoutDashboardIcon class="mr-1.5 h-4 w-4" />
+			Auto-layout
+		</Button>
+		<Button
+			variant="outline"
+			size="sm"
+			onclick={() => saveWorkflow()}
+			disabled={!isDirty || isSaving}
+		>
+			<SaveIcon class="mr-1.5 h-4 w-4" />
+			{isSaving ? 'Saving...' : 'Save'}
+		</Button>
+	</div>
+	<div class="flex items-center gap-2">
+		<Button variant="outline" size="sm" onclick={saveToPng}>
+			<ImageIcon class="mr-1.5 h-4 w-4" />
+			Save to PNG
+		</Button>
+		<Button variant="outline" size="sm" onclick={exportWorkflow} disabled={isSaving}>
+			<SquareArrowOutUpRight class="mr-1.5 h-4 w-4" />
+			Export BPMN
+		</Button>
+	</div>
 </div>

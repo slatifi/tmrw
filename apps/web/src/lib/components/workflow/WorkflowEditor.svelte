@@ -31,6 +31,7 @@
 	import { useDoubleClick } from './hooks/useDoubleClick.svelte';
 	import { useDragDropHandlers } from './hooks/useDragDrop.svelte';
 	import { deserialise } from './serialise';
+	import StopNode from './nodes/StopNode.svelte';
 
 	interface Props {
 		isDirty: boolean;
@@ -66,7 +67,8 @@
 		choice: ChoiceNode,
 		// @ts-expect-error - no props required
 		start: StartNode,
-		pause: PauseNode
+		pause: PauseNode,
+		stop: StopNode
 	};
 
 	const recModal = useRecommendationModal({ updateNodeData, deleteElements });

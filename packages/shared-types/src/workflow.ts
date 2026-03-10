@@ -1,4 +1,11 @@
-export const NODE_TYPES = ['start', 'recommendation', 'decision', 'choice', 'pause'] as const;
+export const NODE_TYPES = [
+	'start',
+	'recommendation',
+	'decision',
+	'choice',
+	'pause',
+	'stop'
+] as const;
 export type NodeType = (typeof NODE_TYPES)[number];
 
 export const ACTION_TYPES = ['Start', 'Stop', 'Give'] as const;

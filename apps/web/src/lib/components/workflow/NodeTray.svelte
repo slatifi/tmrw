@@ -5,6 +5,7 @@
 	import Decision from './nodes/outlines/Decision.svelte';
 	import Choice from './nodes/outlines/Choice.svelte';
 	import Pause from './nodes/outlines/Pause.svelte';
+	import Stop from './nodes/outlines/Stop.svelte';
 
 	const type = useDragAndDrop();
 
@@ -25,4 +26,5 @@
 	<Decision scale={0.5} draggable={true} onDragStart={(e) => onDragStart(e, 'decision')} />
 	<Choice scale={0.5} draggable={true} onDragStart={(e) => onDragStart(e, 'choice')} />
 	<Pause scale={0.6} draggable={true} onDragStart={(e) => onDragStart(e, 'pause')} />
+	<Stop scale={0.6} draggable={true} onDragStart={(e) => onDragStart(e, 'stop')} />
 </Card>

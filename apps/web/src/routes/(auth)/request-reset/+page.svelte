@@ -5,7 +5,7 @@
 	import * as Card from '$lib/components/ui/card';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
-	import Loader2Icon from '@lucide/svelte/icons/loader-2';
+	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
 
 	let email = $state<string>('');
 	let loading = $state<boolean>(false);
@@ -62,7 +62,7 @@
 				</div>
 				<Button type="submit" class="w-full" disabled={loading}>
 					{#if loading}
-						<Loader2Icon class="animate-spin" />
+						<LoaderCircleIcon class="animate-spin" />
 					{:else}
 						Request Password Reset
 					{/if}

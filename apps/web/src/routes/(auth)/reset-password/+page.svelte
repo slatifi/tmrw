@@ -5,7 +5,7 @@
 	import * as Card from '$lib/components/ui/card';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
-	import Loader2Icon from '@lucide/svelte/icons/loader-2';
+	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
 	import type { PageProps } from './$types';
 
 	let password = $state<string>('');
@@ -88,7 +88,7 @@
 				</div>
 				<Button type="submit" class="w-full">
 					{#if loading}
-						<Loader2Icon class="animate-spin" />
+						<LoaderCircleIcon class="animate-spin" />
 					{:else}
 						Reset Password
 					{/if}

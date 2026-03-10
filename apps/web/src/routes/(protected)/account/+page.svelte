@@ -2,7 +2,7 @@
 	import { goto, invalidate } from '$app/navigation';
 	import { updateUser, changePassword } from '$lib/auth/client';
 
-	import Loader2Icon from '@lucide/svelte/icons/loader-2';
+	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import { Input } from '$lib/components/ui/input';
@@ -172,7 +172,7 @@
 						</div>
 						<Button type="submit" disabled={nameLoading} class="w-full">
 							{#if nameLoading}
-								<Loader2Icon class="mr-2 h-4 w-4 animate-spin" />
+								<LoaderCircleIcon class="mr-2 h-4 w-4 animate-spin" />
 							{/if}
 							Update Name
 						</Button>
@@ -245,7 +245,7 @@
 					</div>
 					<Button type="submit" disabled={passwordLoading} class="w-full">
 						{#if passwordLoading}
-							<Loader2Icon class="mr-2 h-4 w-4 animate-spin" />
+							<LoaderCircleIcon class="mr-2 h-4 w-4 animate-spin" />
 						{/if}
 						Update Password
 					</Button>

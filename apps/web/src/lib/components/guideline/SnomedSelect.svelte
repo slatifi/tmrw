@@ -96,14 +96,16 @@
 				variant="outline"
 				{...props}
 				class={cn(
-					'justify-between font-normal',
+					'min-w-0 justify-between font-normal',
 					selectedValue || displayValue ? 'text-foreground' : 'text-muted-foreground',
 					className
 				)}
 				role="combobox"
 				aria-expanded={open}
 			>
-				{selectedValue || displayValue || placeholder}
+				<span class="truncate">
+					{selectedValue || displayValue || placeholder}
+				</span>
 				<ChevronsUpDownIcon class="ml-2 size-4 shrink-0 opacity-50" />
 			</Button>
 		{/snippet}

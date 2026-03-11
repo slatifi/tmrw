@@ -35,7 +35,7 @@ export interface CodeCheckCondition {
 
 export interface AgeCheckCondition {
 	type: 'age_check';
-	operator: 'gt' | 'lt' | 'between';
+	operator: 'gt' | 'lt' | 'eq' | 'between';
 	age?: number;
 	ageMin?: number;
 	ageMax?: number;
@@ -45,7 +45,7 @@ export interface NumericCheckCondition {
 	type: 'numeric_check';
 	snomedCode: string;
 	snomedDisplay: string;
-	operator: 'gt' | 'lt';
+	operator: 'gt' | 'lt' | 'eq';
 	value?: number;
 }
 
@@ -134,14 +134,15 @@ function conditionToLabel(condition: Condition): string {
 					return `age > ${condition.age ?? '?'}`;
 				case 'lt':
 					return `age < ${condition.age ?? '?'}`;
+				case 'eq':
+					return `age = ${condition.age ?? '?'}`;
 				case 'between':
 					return `age ${condition.ageMin ?? '?'}-${condition.ageMax ?? '?'}`;
 			}
 		}
-		// eslint-disable-next-line no-fallthrough
 		case 'numeric_check': {
 			const name = condition.snomedDisplay || condition.snomedCode;
-			const op = condition.operator === 'gt' ? '>' : '<';
+			const op = condition.operator === 'gt' ? '>' : condition.operator === 'lt' ? '<' : '=';
 			return `${name} ${op} ${condition.value ?? '?'}`;
 		}
 	}

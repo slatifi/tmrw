@@ -32,6 +32,8 @@ export function conditionToFeel(condition: Condition): string {
 				return `age &gt; ${condition.age}`;
 			} else if (condition.operator === 'lt') {
 				return `age &lt; ${condition.age}`;
+			} else if (condition.operator === 'eq') {
+				return `age = ${condition.age}`;
 			} else if (condition.operator === 'between') {
 				return `age &gt;= ${condition.ageMin} and age &lt;= ${condition.ageMax}`;
 			} else {
@@ -39,8 +41,8 @@ export function conditionToFeel(condition: Condition): string {
 			}
 		case 'numeric_check': {
 			const match = `numerics[code = "${condition.snomedCode}"][1]`;
-			const op = condition.operator === 'gt' ? '&gt;' : '&lt;';
-			if (condition.operator !== 'gt' && condition.operator !== 'lt') {
+			const op = condition.operator === 'gt' ? '&gt;' : condition.operator === 'lt' ? '&lt;' : '=';
+			if (condition.operator !== 'gt' && condition.operator !== 'lt' && condition.operator !== 'eq') {
 				throw Error(`Unsupported numeric check operator: ${condition.operator}`);
 			}
 			return `(if ${match} != null then ${match}.value ${op} ${condition.value} else false)`;

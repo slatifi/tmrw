@@ -33,7 +33,7 @@
 	};
 </script>
 
-<div class="h-full bg-none">
+<div class="workflow-flow h-full bg-none">
 	<SvelteFlow
 		bind:nodes
 		bind:edges
@@ -59,11 +59,11 @@
 		display: none !important;
 	}
 
-	:global(.svelte-flow__edge path) {
+	:global(.workflow-flow .svelte-flow__edge path) {
 		stroke: inherit !important;
 	}
 
-	:global(.svelte-flow__edge-label) {
+	:global(.workflow-flow .svelte-flow__edge-label) {
 		pointer-events: none !important;
 		max-width: 160px;
 		white-space: normal;

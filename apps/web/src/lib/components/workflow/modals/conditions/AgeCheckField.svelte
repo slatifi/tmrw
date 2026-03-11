@@ -30,7 +30,7 @@
 	});
 
 	function handleOperatorChange(value: string) {
-		const newOp = value as 'gt' | 'lt' | 'between';
+		const newOp = value as 'gt' | 'lt' | 'eq' | 'between';
 		const base: AgeCheckCondition = { type: 'age_check', operator: newOp };
 		if (newOp === 'between') {
 			base.ageMin = ageMin ? Number(ageMin) : undefined;
@@ -75,6 +75,7 @@
 	const operatorLabels: Record<string, string> = {
 		gt: 'Greater than',
 		lt: 'Less than',
+		eq: 'Equal to',
 		between: 'Between'
 	};
 </script>

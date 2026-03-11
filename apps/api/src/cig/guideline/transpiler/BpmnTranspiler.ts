@@ -77,7 +77,7 @@ class BpmnTranspiler {
 			'$1 isExpanded="true"$2'
 		);
 
-		return { bpmn: layoutProcess(replaced), forms: this.forms };
+		return { bpmn: await layoutProcess(replaced), forms: this.forms };
 	}
 
 	public static filesToZip(name: string, files: BpmnFiles) {

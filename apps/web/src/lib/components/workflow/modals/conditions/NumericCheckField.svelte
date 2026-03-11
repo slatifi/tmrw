@@ -33,7 +33,7 @@
 	function handleOperatorChange(newOp: string) {
 		onChange({
 			...condition,
-			operator: newOp as 'gt' | 'lt'
+			operator: newOp as 'gt' | 'lt' | 'eq'
 		});
 	}
 
@@ -56,7 +56,8 @@
 
 	const operatorLabels: Record<string, string> = {
 		gt: 'Greater than',
-		lt: 'Less than'
+		lt: 'Less than',
+		eq: 'Equal to'
 	};
 </script>
 

@@ -87,3 +87,11 @@ func (c *Client) ResumeGuideline(guidelineID int, patientID string) error {
 	}
 	return err
 }
+
+func (c *Client) StopGuideline(guidelineID int, patientID string) error {
+	err := c.sendMessage(fmt.Sprintf("end_guideline_%d", guidelineID), patientID)
+	if _, ok := err.(NotFoundError); ok {
+		return fmt.Errorf("no running guideline execution found with guideline %d for patient %s", guidelineID, patientID)
+	}
+	return err
+}

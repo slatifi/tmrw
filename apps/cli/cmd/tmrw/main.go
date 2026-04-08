@@ -10,6 +10,7 @@ import (
 	"github.com/slatifi/tmrw/apps/cli/internal/ui/pages/deploy"
 	"github.com/slatifi/tmrw/apps/cli/internal/ui/pages/menu"
 	"github.com/slatifi/tmrw/apps/cli/internal/ui/pages/resumeform"
+	"github.com/slatifi/tmrw/apps/cli/internal/ui/pages/stopform"
 )
 
 type view int
@@ -20,6 +21,7 @@ const (
 	viewMenu
 	viewDeploy
 	viewResume
+	viewStop
 	viewError
 )
 
@@ -79,10 +81,12 @@ func (m model) setupConfigDependantViews(cfg *config.Config) (model, tea.Cmd) {
 	m.config = cfg
 	m.views[viewDeploy] = deploy.New(m.config)
 	m.views[viewResume] = resumeform.New(m.config)
+	m.views[viewStop] = stopform.New(m.config)
 
-	cmds := make([]tea.Cmd, 2)
+	cmds := make([]tea.Cmd, 3)
 	cmds[0] = m.syncViewSize(viewResume)
 	cmds[1] = m.syncViewSize(viewDeploy)
+	cmds[2] = m.syncViewSize(viewStop)
 
 	return m, tea.Batch(cmds...)
 }
@@ -137,6 +141,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case menu.ResumeNavigateMsg:
 		return m, m.setActiveView(viewResume)
 
+	case menu.StopNavigateMsg:
+		return m, m.setActiveView(viewStop)
+
 	case menu.ShowSuccessMsg:
 		child, cmd := m.views[viewMenu].Update(msg)
 		m.views[viewMenu] = child
@@ -156,6 +163,11 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case resumeform.SuccessMsg:
 		navCmd := m.setActiveView(viewMenu)
 		successCmd := menu.SetSuccessMessage("Guideline resumed successfully!")
+		return m, tea.Batch(navCmd, successCmd)
+
+	case stopform.SuccessMsg:
+		navCmd := m.setActiveView(viewMenu)
+		successCmd := menu.SetSuccessMessage("Guideline stopped successfully!")
 		return m, tea.Batch(navCmd, successCmd)
 	}
 

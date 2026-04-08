@@ -5,10 +5,11 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/slatifi/tmrw/apps/cli/internal/config"
-	"github.com/slatifi/tmrw/apps/cli/internal/ui/common"
-	"github.com/slatifi/tmrw/apps/cli/internal/ui/configform"
-	"github.com/slatifi/tmrw/apps/cli/internal/ui/deploy"
-	"github.com/slatifi/tmrw/apps/cli/internal/ui/menu"
+	"github.com/slatifi/tmrw/apps/cli/internal/ui/components/common"
+	"github.com/slatifi/tmrw/apps/cli/internal/ui/pages/configform"
+	"github.com/slatifi/tmrw/apps/cli/internal/ui/pages/deploy"
+	"github.com/slatifi/tmrw/apps/cli/internal/ui/pages/menu"
+	"github.com/slatifi/tmrw/apps/cli/internal/ui/pages/resumeform"
 )
 
 type view int
@@ -18,11 +19,12 @@ const (
 	viewConfig
 	viewMenu
 	viewDeploy
+	viewResume
 	viewError
 )
 
 type configMissingMsg struct{}
-type configLoadedMsg struct{ cfg *config.Config }
+type configLoadedMsg struct{ Config *config.Config }
 type changeViewMsg struct{ view view }
 
 type model struct {
@@ -55,7 +57,7 @@ func loadConfig() tea.Msg {
 	if err != nil {
 		return configMissingMsg{}
 	}
-	return configLoadedMsg{cfg: config}
+	return configLoadedMsg{Config: config}
 }
 
 func (m model) syncViewSize(v view) tea.Cmd {
@@ -73,10 +75,16 @@ func (m model) setActiveView(v view) tea.Cmd {
 	})
 }
 
-func (m model) setupDeployView(cfg *config.Config) (model, tea.Cmd) {
+func (m model) setupConfigDependantViews(cfg *config.Config) (model, tea.Cmd) {
 	m.config = cfg
 	m.views[viewDeploy] = deploy.New(m.config)
-	return m, m.syncViewSize(viewDeploy)
+	m.views[viewResume] = resumeform.New(m.config)
+
+	cmds := make([]tea.Cmd, 2)
+	cmds[0] = m.syncViewSize(viewResume)
+	cmds[1] = m.syncViewSize(viewDeploy)
+
+	return m, tea.Batch(cmds...)
 }
 
 func (m model) Init() tea.Cmd {
@@ -109,12 +117,12 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, m.setActiveView(viewConfig)
 
 	case configLoadedMsg:
-		m, sizeCmd := m.setupDeployView(msg.cfg)
+		m, sizeCmd := m.setupConfigDependantViews(msg.Config)
 		navCmd := m.setActiveView(viewMenu)
 		return m, tea.Batch(sizeCmd, navCmd)
 
 	case configform.SavedMsg:
-		m, sizeCmd := m.setupDeployView(msg.Config)
+		m, sizeCmd := m.setupConfigDependantViews(msg.Config)
 		navCmd := m.setActiveView(viewMenu)
 		return m, tea.Batch(sizeCmd, navCmd)
 
@@ -122,16 +130,33 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		navCmd := m.setActiveView(viewDeploy)
 		return m, tea.Batch(navCmd, m.views[viewDeploy].Init())
 
+	case menu.ConfigNavigateMsg:
+		m.views[viewConfig] = configform.NewFromConfig(m.config)
+		return m, m.setActiveView(viewConfig)
+
+	case menu.ResumeNavigateMsg:
+		return m, m.setActiveView(viewResume)
+
+	case menu.ShowSuccessMsg:
+		child, cmd := m.views[viewMenu].Update(msg)
+		m.views[viewMenu] = child
+		return m, cmd
+
 	case common.NavigateBackMsg:
 		return m, m.setActiveView(viewMenu)
 
 	case deploy.DeploySuccessMsg:
+		successCmd := menu.SetSuccessMessage("Successfully deployed " + msg.Path + "!")
 		navCmd := m.setActiveView(viewMenu)
-		m, sizeCmd := m.setupDeployView(m.config)
 
-		child, cmd := m.views[viewMenu].Update(msg)
-		m.views[viewMenu] = child
-		return m, tea.Batch(cmd, navCmd, sizeCmd)
+		m.views[viewDeploy] = deploy.New(m.config)
+		sizeCmd := m.syncViewSize(viewDeploy)
+		return m, tea.Batch(successCmd, navCmd, sizeCmd)
+
+	case resumeform.SuccessMsg:
+		navCmd := m.setActiveView(viewMenu)
+		successCmd := menu.SetSuccessMessage("Guideline resumed successfully!")
+		return m, tea.Batch(navCmd, successCmd)
 	}
 
 	if _, ok := m.views[m.activeView]; ok {
@@ -147,7 +172,7 @@ func (m model) View() tea.View {
 	var s string
 	switch m.activeView {
 	case viewBoot:
-		s = "Loading (meeb zorb)..."
+		s = "Loading (meep zorb)..."
 	default:
 		if v, ok := m.views[m.activeView]; ok {
 			v := v.View()

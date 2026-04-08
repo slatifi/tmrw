@@ -11,7 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/slatifi/tmrw/apps/cli/internal/config"
-	"github.com/slatifi/tmrw/apps/cli/internal/ui/common"
+	"github.com/slatifi/tmrw/apps/cli/internal/ui/components/common"
 )
 
 type DeployErrorMsg struct {

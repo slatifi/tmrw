@@ -79,3 +79,11 @@ func (c *Client) CreateDeployment(zipPath string) error {
 
 	return nil
 }
+
+func (c *Client) ResumeGuideline(guidelineID int, patientID string) error {
+	err := c.sendMessage(fmt.Sprintf("uncontrolled_guideline_%d", guidelineID), patientID)
+	if _, ok := err.(NotFoundError); ok {
+		return fmt.Errorf("no paused guideline execution found with guideline %d for patient %s", guidelineID, patientID)
+	}
+	return err
+}

@@ -2,20 +2,25 @@ package menu
 
 import (
 	"strings"
+	"time"
 
 	"charm.land/bubbles/v2/list"
 	tea "charm.land/bubbletea/v2"
-	"github.com/slatifi/tmrw/apps/cli/internal/ui/common"
-	"github.com/slatifi/tmrw/apps/cli/internal/ui/deploy"
+	"github.com/slatifi/tmrw/apps/cli/internal/ui/components/common"
 )
 
+type ShowSuccessMsg struct{ Text string }
 type DeployNavigateMsg struct{}
+type ResumeNavigateMsg struct{}
+type ConfigNavigateMsg struct{}
 
 type action int
 
 const (
 	actionDeploy action = iota
 	actionProcessInstances
+	actionResume
+	actionConfig
 )
 
 type item struct {
@@ -33,11 +38,19 @@ type Model struct {
 	success string
 }
 
+func SetSuccessMessage(text string) tea.Cmd {
+	return func() tea.Msg {
+		return ShowSuccessMsg{Text: text}
+	}
+}
+
 func New() Model {
 	m := Model{}
 	items := []list.Item{
 		item{action: actionDeploy, title: "Deploy", desc: "Deploy a TMRW BPMN zip file to Camunda"},
 		item{action: actionProcessInstances, title: "Process Instances", desc: "View and manage process instances"},
+		item{action: actionResume, title: "Resume", desc: "Resume a paused guideline execution"},
+		item{action: actionConfig, title: "Config", desc: "View and edit configuration"},
 	}
 
 	m.list = list.New(items, list.NewDefaultDelegate(), 0, 0)
@@ -54,19 +67,33 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.KeyPressMsg:
 		if msg.String() == "ctrl+c" {
 			return m, tea.Quit
-		} else if msg.String() == "enter" {
+		}
+
+		if msg.String() == "enter" {
 			switch m.list.SelectedItem().(item).action {
 			case actionDeploy:
 				return m, func() tea.Msg { return DeployNavigateMsg{} }
+
+			case actionConfig:
+				return m, func() tea.Msg { return ConfigNavigateMsg{} }
+
+			case actionResume:
+				return m, func() tea.Msg { return ResumeNavigateMsg{} }
 			}
-		} else {
-			m.success = ""
 		}
 	case tea.WindowSizeMsg:
 		width, height := common.ShellBodySize(msg.Width, msg.Height, common.ScreenStyle, "")
 		m.list.SetSize(width, height)
-	case deploy.DeploySuccessMsg:
-		m.success = "Successfully deployed " + msg.Path
+		return m, nil
+	case ShowSuccessMsg:
+		m.success = msg.Text
+
+		if msg.Text != "" {
+			return m, tea.Tick(time.Second*3, func(_ time.Time) tea.Msg {
+				return ShowSuccessMsg{Text: ""}
+			})
+		}
+		return m, nil
 	}
 
 	var cmd tea.Cmd

@@ -9,25 +9,17 @@ import (
 )
 
 type Config struct {
-	url      string
-	username string
-	password string
-}
-
-func New(url, username, password string) *Config {
-	return &Config{
-		url:      url,
-		username: username,
-		password: password,
-	}
+	URL      string
+	Username string
+	Password string
 }
 
 func (c *Config) Complete() bool {
-	return c.url != "" && c.username != "" && c.password != ""
+	return c.URL != "" && c.Username != "" && c.Password != ""
 }
 
 func (c *Config) String() string {
-	return fmt.Sprintf("%s:%s@%s", c.username, strings.Repeat("*", len(c.password)), c.url)
+	return fmt.Sprintf("%s:%s@%s", c.Username, strings.Repeat("*", len(c.Password)), c.URL)
 }
 
 func (c *Config) Validate() error {
@@ -35,13 +27,13 @@ func (c *Config) Validate() error {
 		return fmt.Errorf("config is incomplete")
 	}
 
-	parsedUrl, err := url.ParseRequestURI(c.url)
+	parsedUrl, err := url.ParseRequestURI(c.URL)
 	if err != nil {
 		return fmt.Errorf("invalid URL: %w", err)
 	}
 	urlStr := parsedUrl.Scheme + "://" + parsedUrl.Host
 
-	client, err := camunda.NewClient(urlStr, c.username, c.password)
+	client, err := camunda.NewClient(urlStr, c.Username, c.Password)
 
 	if err != nil {
 		return fmt.Errorf("failed to create camunda client: %w", err)
@@ -59,5 +51,5 @@ func (c *Config) Validate() error {
 }
 
 func (c *Config) NewCamundaClient() (*camunda.Client, error) {
-	return camunda.NewClient(c.url, c.username, c.password)
+	return camunda.NewClient(c.URL, c.Username, c.Password)
 }

@@ -47,11 +47,11 @@ func parseConfig(data []byte) (*Config, error) {
 
 		switch key {
 		case "url":
-			config.url = value
+			config.URL = value
 		case "username":
-			config.username = value
+			config.Username = value
 		case "password":
-			config.password = value
+			config.Password = value
 		default:
 			return nil, fmt.Errorf("unknown config key: %s", key)
 		}
@@ -111,7 +111,7 @@ func (c *Config) Store() error {
 
 	defer file.Close()
 
-	_, err = fmt.Fprintf(file, "url=%s\nusername=%s\npassword=%s\n", c.url, c.username, c.password)
+	_, err = fmt.Fprintf(file, "url=%s\nusername=%s\npassword=%s\n", c.URL, c.Username, c.Password)
 	if err != nil {
 		return fmt.Errorf("failed to write config file: %w", err)
 	}

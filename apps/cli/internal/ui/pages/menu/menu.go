@@ -12,6 +12,7 @@ import (
 type ShowSuccessMsg struct{ Text string }
 type DeployNavigateMsg struct{}
 type ResumeNavigateMsg struct{}
+type StopNavigateMsg struct{}
 type ConfigNavigateMsg struct{}
 
 type action int
@@ -20,6 +21,7 @@ const (
 	actionDeploy action = iota
 	actionProcessInstances
 	actionResume
+	actionStop
 	actionConfig
 )
 
@@ -48,8 +50,8 @@ func New() Model {
 	m := Model{}
 	items := []list.Item{
 		item{action: actionDeploy, title: "Deploy", desc: "Deploy a TMRW BPMN zip file to Camunda"},
-		item{action: actionProcessInstances, title: "Process Instances", desc: "View and manage process instances"},
 		item{action: actionResume, title: "Resume", desc: "Resume a paused guideline execution"},
+		item{action: actionStop, title: "Stop", desc: "Stop a running guideline execution"},
 		item{action: actionConfig, title: "Config", desc: "View and edit configuration"},
 	}
 
@@ -79,6 +81,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 			case actionResume:
 				return m, func() tea.Msg { return ResumeNavigateMsg{} }
+
+			case actionStop:
+				return m, func() tea.Msg { return StopNavigateMsg{} }
 			}
 		}
 	case tea.WindowSizeMsg:

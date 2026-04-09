@@ -10,6 +10,7 @@ import (
 	"github.com/slatifi/tmrw/apps/cli/internal/ui/pages/deploy"
 	"github.com/slatifi/tmrw/apps/cli/internal/ui/pages/menu"
 	"github.com/slatifi/tmrw/apps/cli/internal/ui/pages/resumeform"
+	"github.com/slatifi/tmrw/apps/cli/internal/ui/pages/startform"
 	"github.com/slatifi/tmrw/apps/cli/internal/ui/pages/stopform"
 )
 
@@ -20,6 +21,7 @@ const (
 	viewConfig
 	viewMenu
 	viewDeploy
+	viewStart
 	viewResume
 	viewStop
 	viewError
@@ -72,7 +74,7 @@ func (m model) syncViewSize(v view) tea.Cmd {
 }
 
 func (m model) setActiveView(v view) tea.Cmd {
-	return tea.Batch(m.syncViewSize(v), func() tea.Msg {
+	return tea.Batch(m.syncViewSize(v), m.views[v].Init(), func() tea.Msg {
 		return changeViewMsg{view: v}
 	})
 }
@@ -82,11 +84,13 @@ func (m model) setupConfigDependantViews(cfg *config.Config) (model, tea.Cmd) {
 	m.views[viewDeploy] = deploy.New(m.config)
 	m.views[viewResume] = resumeform.New(m.config)
 	m.views[viewStop] = stopform.New(m.config)
+	m.views[viewStart] = startform.New(m.config)
 
-	cmds := make([]tea.Cmd, 3)
+	cmds := make([]tea.Cmd, 4)
 	cmds[0] = m.syncViewSize(viewResume)
 	cmds[1] = m.syncViewSize(viewDeploy)
 	cmds[2] = m.syncViewSize(viewStop)
+	cmds[3] = m.syncViewSize(viewStart)
 
 	return m, tea.Batch(cmds...)
 }
@@ -131,12 +135,14 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, tea.Batch(sizeCmd, navCmd)
 
 	case menu.DeployNavigateMsg:
-		navCmd := m.setActiveView(viewDeploy)
-		return m, tea.Batch(navCmd, m.views[viewDeploy].Init())
+		return m, m.setActiveView(viewDeploy)
 
 	case menu.ConfigNavigateMsg:
 		m.views[viewConfig] = configform.NewFromConfig(m.config)
 		return m, m.setActiveView(viewConfig)
+
+	case menu.StartNavigateMsg:
+		return m, m.setActiveView(viewStart)
 
 	case menu.ResumeNavigateMsg:
 		return m, m.setActiveView(viewResume)
@@ -168,6 +174,11 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case stopform.SuccessMsg:
 		navCmd := m.setActiveView(viewMenu)
 		successCmd := menu.SetSuccessMessage("Guideline stopped successfully!")
+		return m, tea.Batch(navCmd, successCmd)
+
+	case startform.SuccessMsg:
+		navCmd := m.setActiveView(viewMenu)
+		successCmd := menu.SetSuccessMessage(msg.Text)
 		return m, tea.Batch(navCmd, successCmd)
 	}
 

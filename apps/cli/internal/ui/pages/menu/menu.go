@@ -11,6 +11,7 @@ import (
 
 type ShowSuccessMsg struct{ Text string }
 type DeployNavigateMsg struct{}
+type StartNavigateMsg struct{}
 type ResumeNavigateMsg struct{}
 type StopNavigateMsg struct{}
 type ConfigNavigateMsg struct{}
@@ -19,7 +20,7 @@ type action int
 
 const (
 	actionDeploy action = iota
-	actionProcessInstances
+	actionStart
 	actionResume
 	actionStop
 	actionConfig
@@ -50,6 +51,7 @@ func New() Model {
 	m := Model{}
 	items := []list.Item{
 		item{action: actionDeploy, title: "Deploy", desc: "Deploy a TMRW BPMN zip file to Camunda"},
+		item{action: actionStart, title: "Start", desc: "Start a new guideline execution"},
 		item{action: actionResume, title: "Resume", desc: "Resume a paused guideline execution"},
 		item{action: actionStop, title: "Stop", desc: "Stop a running guideline execution"},
 		item{action: actionConfig, title: "Config", desc: "View and edit configuration"},
@@ -67,10 +69,6 @@ func (m Model) Init() tea.Cmd {
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
-		if msg.String() == "ctrl+c" {
-			return m, tea.Quit
-		}
-
 		if msg.String() == "enter" {
 			switch m.list.SelectedItem().(item).action {
 			case actionDeploy:
@@ -78,6 +76,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 			case actionConfig:
 				return m, func() tea.Msg { return ConfigNavigateMsg{} }
+
+			case actionStart:
+				return m, func() tea.Msg { return StartNavigateMsg{} }
 
 			case actionResume:
 				return m, func() tea.Msg { return ResumeNavigateMsg{} }

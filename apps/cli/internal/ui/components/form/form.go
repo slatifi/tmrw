@@ -8,7 +8,6 @@ import (
 	"charm.land/bubbles/v2/spinner"
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
-	"charm.land/lipgloss/v2"
 	"github.com/slatifi/tmrw/apps/cli/internal/ui/components/common"
 )
 
@@ -62,7 +61,7 @@ func New(cfg Config) Model {
 		}
 
 		s := t.Styles()
-		s.Cursor.Color = lipgloss.Color("205")
+		s.Cursor.Color = common.PrimaryColor
 		s.Focused.Prompt = common.FocusedFieldStyle
 		s.Focused.Text = common.FocusedFieldStyle
 		s.Blurred.Prompt = common.BlurredFieldStyle

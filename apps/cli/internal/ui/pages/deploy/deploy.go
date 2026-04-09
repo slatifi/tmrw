@@ -34,7 +34,7 @@ type Model struct {
 func New(cfg *config.Config) Model {
 	fp := filepicker.New()
 	fp.AllowedTypes = []string{".zip"}
-	fp.CurrentDirectory, _ = os.UserHomeDir()
+	fp.CurrentDirectory, _ = os.Getwd()
 
 	s := spinner.New()
 	s.Spinner = spinner.Dot

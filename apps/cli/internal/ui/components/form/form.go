@@ -228,7 +228,7 @@ func (m Model) View() tea.View {
 		Style:          common.ScreenStyle,
 		ViewportWidth:  m.viewportWidth,
 		ViewportHeight: m.viewportHeight,
-		Body:           body.String(),
-		Footer:         helpText,
+		Body:           common.FormBodyStyle.Render(body.String()),
+		Footer:         common.FormBodyStyle.Render(helpText),
 	})
 }

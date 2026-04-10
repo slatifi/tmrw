@@ -3,8 +3,9 @@ package common
 import "charm.land/lipgloss/v2"
 
 var (
-	PrimaryColor = lipgloss.Color("205")
-	ScreenStyle  = lipgloss.NewStyle().Margin(1, 2)
+	PrimaryColor  = lipgloss.Color("205")
+	ScreenStyle   = lipgloss.NewStyle().Margin(1, 2)
+	FormBodyStyle = lipgloss.NewStyle().Margin(0, 2)
 
 	FocusedFieldStyle = lipgloss.NewStyle().Foreground(PrimaryColor)
 	BlurredFieldStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("240"))

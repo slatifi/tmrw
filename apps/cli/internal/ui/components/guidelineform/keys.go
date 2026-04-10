@@ -1,4 +1,4 @@
-package startform
+package guidelineform
 
 import "charm.land/bubbles/v2/key"
 
@@ -20,8 +20,4 @@ var keys = keyMap{
 
 func (k keyMap) ShortHelp() []key.Binding {
 	return []key.Binding{k.Enter, k.Back}
-}
-
-func (k keyMap) FullHelp() [][]key.Binding {
-	return [][]key.Binding{{k.Enter}, {k.Back}}
 }

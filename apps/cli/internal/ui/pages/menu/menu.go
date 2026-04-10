@@ -9,6 +9,10 @@ import (
 	"github.com/slatifi/tmrw/apps/cli/internal/ui/components/common"
 )
 
+type SuccessMsg interface {
+	String() string
+}
+
 type ShowSuccessMsg struct{ Text string }
 type DeployNavigateMsg struct{}
 type StartNavigateMsg struct{}

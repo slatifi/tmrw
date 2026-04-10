@@ -1,39 +1,39 @@
 package stopform
 
 import (
-	"strconv"
+	"fmt"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/slatifi/tmrw/apps/cli/internal/config"
-	"github.com/slatifi/tmrw/apps/cli/internal/ui/components/form"
+	"github.com/slatifi/tmrw/apps/cli/internal/ui/components/guidelineform"
 )
 
-type SuccessMsg struct{}
+type SuccessMsg struct{ Text string }
 
-type stopOkMsg struct{}
-type stopErrMsg struct{ Err error }
+func (m SuccessMsg) String() string { return m.Text }
 
 type Model struct {
-	config *config.Config
-	form   form.Model
+	form guidelineform.Model
 }
 
 func New(cfg *config.Config) Model {
-	f := form.New(form.Config{
-		Title:           "Stop guideline execution",
-		Description:     "Please enter the following information to stop the execution of a guideline:",
-		CanNavigateBack: true,
-		LoadingText:     "Stopping guideline execution...",
-		Fields: []form.Field{
-			{Key: "guideline_id", Label: "Guideline ID", Placeholder: "Guideline ID"},
-			{Key: "patient_id", Label: "Patient ID", Placeholder: "Patient ID"},
+	f := guidelineform.New(guidelineform.Config{
+		Title:              "Stop guideline execution",
+		ActionLoadingText:  "Stopping guideline execution...",
+		LoadGuidelinesFunc: guidelineform.DefaultLoadGuidelineFunc(cfg),
+		SubmitFunc: func(msg guidelineform.SubmitMsg) error {
+			client, err := cfg.NewCamundaClient()
+			if err != nil {
+				return err
+			}
+			return client.StopGuideline(msg.GuidelineID, msg.PatientID)
+		},
+		SuccessTextFunc: func(msg guidelineform.SubmitMsg) string {
+			return fmt.Sprintf("Stopped guideline %q for patient %s.", msg.GuidelineName, msg.PatientID)
 		},
 	})
 
-	return Model{
-		config: cfg,
-		form:   f,
-	}
+	return Model{form: f}
 }
 
 func (m Model) Init() tea.Cmd {
@@ -42,44 +42,12 @@ func (m Model) Init() tea.Cmd {
 
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
-	case form.SubmitMsg:
-		gidRaw := msg.Values["guideline_id"]
-		patientID := msg.Values["patient_id"]
-
-		if gidRaw == "" || patientID == "" {
-			return m, tea.Batch(form.SetLoading(false), form.SetError("All fields are required"))
-		}
-
-		gid, err := strconv.Atoi(gidRaw)
-		if err != nil {
-			return m, tea.Batch(form.SetLoading(false), form.SetError("Guideline ID must be a number"))
-		}
-
-		cmd := func() tea.Msg {
-			client, err := m.config.NewCamundaClient()
-			if err != nil {
-				return stopErrMsg{Err: err}
-			}
-			if err := client.StopGuideline(gid, patientID); err != nil {
-				return stopErrMsg{Err: err}
-			}
-			return stopOkMsg{}
-		}
-		return m, tea.Batch(form.ClearError(), form.SetLoading(true), cmd)
-
-	case stopErrMsg:
-		return m, tea.Batch(form.SetLoading(false), form.SetError(msg.Err.Error()))
-
-	case stopOkMsg:
-		return m, tea.Batch(
-			form.SetLoading(false),
-			form.Reset(),
-			func() tea.Msg { return SuccessMsg{} },
-		)
+	case guidelineform.SuccessMsg:
+		return m, func() tea.Msg { return SuccessMsg{Text: msg.Text} }
 	}
 
 	next, cmd := m.form.Update(msg)
-	m.form = next.(form.Model)
+	m.form = next.(guidelineform.Model)
 	return m, cmd
 }
 

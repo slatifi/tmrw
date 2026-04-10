@@ -42,7 +42,7 @@ func RenderShell(options ShellOptions) tea.View {
 		if !strings.HasSuffix(top.String(), "\n") {
 			b.WriteString("\n")
 		}
-		b.WriteString(strings.Repeat("\n", spacer))
+		b.WriteString(strings.Repeat("\n", spacer-1))
 		b.WriteString(footer)
 	}
 

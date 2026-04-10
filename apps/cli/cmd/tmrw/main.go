@@ -166,19 +166,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		sizeCmd := m.syncViewSize(viewDeploy)
 		return m, tea.Batch(successCmd, navCmd, sizeCmd)
 
-	case resumeform.SuccessMsg:
+	case startform.SuccessMsg, resumeform.SuccessMsg, stopform.SuccessMsg:
 		navCmd := m.setActiveView(viewMenu)
-		successCmd := menu.SetSuccessMessage("Guideline resumed successfully!")
-		return m, tea.Batch(navCmd, successCmd)
-
-	case stopform.SuccessMsg:
-		navCmd := m.setActiveView(viewMenu)
-		successCmd := menu.SetSuccessMessage("Guideline stopped successfully!")
-		return m, tea.Batch(navCmd, successCmd)
-
-	case startform.SuccessMsg:
-		navCmd := m.setActiveView(viewMenu)
-		successCmd := menu.SetSuccessMessage(msg.Text)
+		successCmd := menu.SetSuccessMessage(msg.(menu.SuccessMsg).String())
 		return m, tea.Batch(navCmd, successCmd)
 	}
 

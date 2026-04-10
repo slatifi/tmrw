@@ -58,6 +58,15 @@ export const mainBpmn = (
       <bpmn:incoming>Flow_interrupt_escl</bpmn:incoming>
       <bpmn:escalationEventDefinition id="EscalationEventDefinition_trigger" escalationRef="Escalation_guideline_${id}_end" />
     </bpmn:endEvent>
+    <bpmn:boundaryEvent id="Event_receive_interrupt_gather" attachedToRef="Activity_gather">
+      <bpmn:outgoing>Flow_interrupt_escl_gather</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_end_gather" messageRef="Message_end" />
+    </bpmn:boundaryEvent>
+    <bpmn:sequenceFlow id="Flow_interrupt_escl_gather" sourceRef="Event_receive_interrupt_gather" targetRef="Event_trigger_escl_gather" />
+    <bpmn:endEvent id="Event_trigger_escl_gather">
+      <bpmn:incoming>Flow_interrupt_escl_gather</bpmn:incoming>
+      <bpmn:escalationEventDefinition id="EscalationEventDefinition_trigger_gather" escalationRef="Escalation_guideline_${id}_end" />
+    </bpmn:endEvent>
   </bpmn:process>
   <bpmn:message id="Message_end" name="end_guideline_${id}">
     <bpmn:extensionElements>

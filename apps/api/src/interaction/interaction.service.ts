@@ -30,6 +30,9 @@ import { RepairableInteractionRule } from './rules/repairable.rule';
 import { SideEffectInteractionRule } from './rules/side_effect.rule';
 import { SnomedService } from '@/snomed/snomed.service';
 import { SNOMEDSubsumes } from '@/snomed/snomed.interface';
+import { analyseWorkflows } from './workflow/analyser';
+import { pairKey } from './workflow/utils';
+import { WorkflowAnalysis } from './workflow/types';
 
 @Injectable()
 export class InteractionService {
@@ -78,12 +81,20 @@ export class InteractionService {
 		const contributions = recommendations.flatMap((r) => r.contributions);
 		if (recommendations.length === 0) return {};
 
+		const workflowAnalysis = analyseWorkflows(guidelines);
+
 		const { Context, em } = await init();
 		const z3 = Context('main');
 		const solver = new z3.Solver();
 
 		try {
-			const encodedData: EncodedData = this.encodeData(z3, solver, recommendations, contributions);
+			const encodedData: EncodedData = this.encodeData(
+				z3,
+				solver,
+				recommendations,
+				contributions,
+				workflowAnalysis
+			);
 
 			// Define integer variables for interacting indices
 			const i1: InteractionVariable = z3.Int.const('i1');
@@ -167,12 +178,21 @@ export class InteractionService {
 		z3: Context,
 		solver: Solver,
 		recommendations: RecommendationWithContributions[],
-		contributions: ContributionWithTransition[]
+		contributions: ContributionWithTransition[],
+		workflowAnalysis: WorkflowAnalysis
 	): EncodedData {
 		const mappings = this.createIndexMappings(recommendations, contributions);
 		const functions = this.createZ3Functions(z3);
 
 		this.addFunctionConstraints(z3, solver, recommendations, mappings, functions);
+		this.addWorkflowConstraints(
+			z3,
+			solver,
+			recommendations,
+			mappings.recIdxMap,
+			functions,
+			workflowAnalysis
+		);
 
 		return {
 			...mappings,
@@ -209,7 +229,15 @@ export class InteractionService {
 			contribRecIdFunc: z3.Function.declare('contribRecId', z3.Int.sort(), z3.Int.sort()),
 			valueFunc: z3.Function.declare('value', z3.Int.sort(), z3.Int.sort()),
 			derivativeFunc: z3.Function.declare('derivative', z3.Int.sort(), z3.Int.sort()),
-			propertyFunc: z3.Function.declare('property', z3.Int.sort(), z3.Int.sort())
+			propertyFunc: z3.Function.declare('property', z3.Int.sort(), z3.Int.sort()),
+			guidelineIdFunc: z3.Function.declare('guidelineId', z3.Int.sort(), z3.Int.sort()),
+			choiceExclusiveFunc: z3.Function.declare(
+				'choiceExclusive',
+				z3.Int.sort(),
+				z3.Int.sort(),
+				z3.Int.sort()
+			),
+			canCoOccurFunc: z3.Function.declare('canCoOccur', z3.Int.sort(), z3.Int.sort(), z3.Int.sort())
 		};
 	}
 
@@ -287,6 +315,62 @@ export class InteractionService {
 			);
 			solver.add(z3.Eq(functions.propertyFunc.call(z3.Int.val(contribIdx)), z3.Int.val(property)));
 		});
+	}
+
+	private addWorkflowConstraints(
+		z3: Context,
+		solver: Solver,
+		recommendations: RecommendationWithContributions[],
+		recIdxMap: Map<number, number>,
+		functions: ReturnType<InteractionService['createZ3Functions']>,
+		workflowAnalysis: WorkflowAnalysis
+	): void {
+		for (const rec of recommendations) {
+			const recIdx = recIdxMap.get(rec.id);
+			if (recIdx === undefined) continue;
+
+			const guidelineIdx = workflowAnalysis.guidelineIdMap.get(rec.id) ?? 0;
+			solver.add(
+				z3.Eq(functions.guidelineIdFunc.call(z3.Int.val(recIdx)), z3.Int.val(guidelineIdx))
+			);
+		}
+
+		const recIndices = [...recIdxMap.entries()];
+		for (let i = 0; i < recIndices.length; i++) {
+			for (let j = i; j < recIndices.length; j++) {
+				const [recIdA, idxA] = recIndices[i];
+				const [recIdB, idxB] = recIndices[j];
+				const key = pairKey(recIdA, recIdB);
+
+				const isChoiceExclusive = workflowAnalysis.choiceExclusivePairs.has(key) ? 1 : 0;
+				const canCoOccur = workflowAnalysis.canCoOccurPairs.has(key) ? 1 : 0;
+
+				solver.add(
+					z3.Eq(
+						functions.choiceExclusiveFunc.call(z3.Int.val(idxA), z3.Int.val(idxB)),
+						z3.Int.val(isChoiceExclusive)
+					)
+				);
+				solver.add(
+					z3.Eq(
+						functions.choiceExclusiveFunc.call(z3.Int.val(idxB), z3.Int.val(idxA)),
+						z3.Int.val(isChoiceExclusive)
+					)
+				);
+				solver.add(
+					z3.Eq(
+						functions.canCoOccurFunc.call(z3.Int.val(idxA), z3.Int.val(idxB)),
+						z3.Int.val(canCoOccur)
+					)
+				);
+				solver.add(
+					z3.Eq(
+						functions.canCoOccurFunc.call(z3.Int.val(idxB), z3.Int.val(idxA)),
+						z3.Int.val(canCoOccur)
+					)
+				);
+			}
+		}
 	}
 
 	private async findAllModels(

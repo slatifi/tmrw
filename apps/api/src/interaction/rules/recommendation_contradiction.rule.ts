@@ -16,15 +16,17 @@ export class RecommendationContradictionInteractionRule implements InteractionRu
 
 	define(z3: Context, solver: Solver, vars: InteractionVariables, data: EncodedData) {
 		const { i1, i2 } = vars;
-		// Add constraint for repetition: same recommendation index but different guidelines
-		const { strengthFunc } = data;
+		const { strengthFunc, canCoOccurFunc } = data;
 
 		const differentRecs = z3.Not(z3.Eq(i1, i2));
 
-		// both recommendations should have the same strength
+		// recommendations should have different strenths
 		const r1Strength = z3.Eq(strengthFunc.call(i1), InteractionService.strengthMap.SHOULD);
 		const r2Strength = z3.Eq(strengthFunc.call(i2), InteractionService.strengthMap.NOT);
 
-		solver.add(z3.And(differentRecs, r1Strength, r2Strength));
+		// only consider pairs that can co-occur
+		const coOccur = z3.Eq(canCoOccurFunc.call(i1, i2), 1);
+
+		solver.add(z3.And(differentRecs, r1Strength, r2Strength, coOccur));
 	}
 }

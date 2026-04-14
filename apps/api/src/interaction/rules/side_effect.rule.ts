@@ -16,8 +16,14 @@ export class SideEffectInteractionRule implements InteractionRule {
 
 	define(z3: Context, solver: Solver, vars: InteractionVariables, data: EncodedData) {
 		const { i1, i2 } = vars;
-		// Add constraint for repetition: same recommendation index but different guidelines
-		const { strengthFunc, contribRecIdFunc, propertyFunc, derivativeFunc, valueFunc } = data;
+		const {
+			strengthFunc,
+			contribRecIdFunc,
+			propertyFunc,
+			derivativeFunc,
+			valueFunc,
+			canCoOccurFunc
+		} = data;
 
 		const r1 = z3.Int.const('r1');
 		const r2 = z3.Int.const('r2');
@@ -32,8 +38,8 @@ export class SideEffectInteractionRule implements InteractionRule {
 		// i1 should have a positive value and i2 should be a negative or neutral contribution
 		const i1Value = z3.Eq(valueFunc.call(i1), InteractionService.contributionValueMap.POSITIVE);
 		const i2Value = z3.Or(
-			z3.Eq(valueFunc.call(i1), InteractionService.contributionValueMap.NEUTRAL),
-			z3.Eq(valueFunc.call(i1), InteractionService.contributionValueMap.NEGATIVE)
+			z3.Eq(valueFunc.call(i2), InteractionService.contributionValueMap.NEUTRAL),
+			z3.Eq(valueFunc.call(i2), InteractionService.contributionValueMap.NEGATIVE)
 		);
 
 		// contributions should have the same property
@@ -41,6 +47,9 @@ export class SideEffectInteractionRule implements InteractionRule {
 
 		// transitions should have different derivatives
 		const differentDerivatives = z3.Not(z3.Eq(derivativeFunc.call(i1), derivativeFunc.call(i2)));
+
+		// only consider pairs whose recs can co-occur
+		const coOccur = z3.Eq(canCoOccurFunc.call(r1, r2), 1);
 
 		solver.add(
 			z3.And(
@@ -52,7 +61,8 @@ export class SideEffectInteractionRule implements InteractionRule {
 				i1Value,
 				i2Value,
 				sameProperty,
-				differentDerivatives
+				differentDerivatives,
+				coOccur
 			)
 		);
 	}

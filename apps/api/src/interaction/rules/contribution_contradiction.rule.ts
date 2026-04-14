@@ -10,7 +10,14 @@ export class ContributionContradictionInteractionRule implements InteractionRule
 
 	define(z3: Context, solver: Solver, vars: InteractionVariables, data: EncodedData) {
 		const { i1, i2 } = vars;
-		const { strengthFunc, contribRecIdFunc, propertyFunc, derivativeFunc, valueFunc } = data;
+		const {
+			strengthFunc,
+			contribRecIdFunc,
+			propertyFunc,
+			derivativeFunc,
+			valueFunc,
+			canCoOccurFunc
+		} = data;
 
 		const r1 = z3.Int.const('r1');
 		const r2 = z3.Int.const('r2');
@@ -48,6 +55,11 @@ export class ContributionContradictionInteractionRule implements InteractionRule
 			z3.And(differentDerivatives, i2ValuePostitive)
 		);
 
-		solver.add(z3.And(i1Rec, i2Rec, differentContribs, sameProperty, r1Strength, i1Value, values));
+		// only consider pairs whose parent recs can co-occur
+		const coOccur = z3.Eq(canCoOccurFunc.call(r1, r2), 1);
+
+		solver.add(
+			z3.And(i1Rec, i2Rec, differentContribs, sameProperty, r1Strength, i1Value, values, coOccur)
+		);
 	}
 }

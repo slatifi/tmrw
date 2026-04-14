@@ -16,8 +16,14 @@ export class RepairableInteractionRule implements InteractionRule {
 
 	define(z3: Context, solver: Solver, vars: InteractionVariables, data: EncodedData) {
 		const { i1, i2 } = vars;
-		// Add constraint for repetition: same recommendation index but different guidelines
-		const { strengthFunc, contribRecIdFunc, propertyFunc, derivativeFunc, valueFunc } = data;
+		const {
+			strengthFunc,
+			contribRecIdFunc,
+			propertyFunc,
+			derivativeFunc,
+			valueFunc,
+			canCoOccurFunc
+		} = data;
 
 		const r1 = z3.Int.const('r1');
 		const r2 = z3.Int.const('r2');
@@ -41,6 +47,9 @@ export class RepairableInteractionRule implements InteractionRule {
 		// transitions should have different derivatives
 		const differentDerivatives = z3.Not(z3.Eq(derivativeFunc.call(i1), derivativeFunc.call(i2)));
 
+		// only consider pairs whose recs can co-occur
+		const coOccur = z3.Eq(canCoOccurFunc.call(r1, r2), 1);
+
 		solver.add(
 			z3.And(
 				i1Rec,
@@ -50,7 +59,8 @@ export class RepairableInteractionRule implements InteractionRule {
 				i1Value,
 				i2Value,
 				sameProperty,
-				differentDerivatives
+				differentDerivatives,
+				coOccur
 			)
 		);
 	}

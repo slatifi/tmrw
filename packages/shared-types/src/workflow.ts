@@ -139,6 +139,7 @@ function conditionToLabel(condition: Condition): string {
 				case 'between':
 					return `age ${condition.ageMin ?? '?'}-${condition.ageMax ?? '?'}`;
 			}
+			break;
 		}
 		case 'numeric_check': {
 			const name = condition.snomedDisplay || condition.snomedCode;

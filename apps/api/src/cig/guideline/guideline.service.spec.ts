@@ -89,7 +89,6 @@ describe('GuidelineService', () => {
 			expect(result).toBeInstanceOf(ExpandedGuideline);
 			expect(db.guideline.findFirst).toHaveBeenCalledWith({
 				where: { id: 1, OR: [{ public: true }, { userId: 'user-1' }] },
-				omit: { workflow: true },
 				include: {
 					recommendations: {
 						include: {

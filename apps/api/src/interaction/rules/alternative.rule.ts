@@ -16,8 +16,16 @@ export class AlternativeInteractionRule implements InteractionRule {
 
 	define(z3: Context, solver: Solver, vars: InteractionVariables, data: EncodedData) {
 		const { i1, i2 } = vars;
-		// Add constraint for repetition: same recommendation index but different guidelines
-		const { strengthFunc, contribRecIdFunc, propertyFunc, derivativeFunc, valueFunc } = data;
+		const {
+			strengthFunc,
+			contribRecIdFunc,
+			propertyFunc,
+			derivativeFunc,
+			valueFunc,
+			guidelineIdFunc,
+			choiceExclusiveFunc,
+			canCoOccurFunc
+		} = data;
 
 		const r1 = z3.Int.const('r1');
 		const r2 = z3.Int.const('r2');
@@ -45,6 +53,17 @@ export class AlternativeInteractionRule implements InteractionRule {
 		// transition should have the same derivative
 		const sameDerivative = z3.Eq(derivativeFunc.call(i1), derivativeFunc.call(i2));
 
+		// workflows: choice exclusive if same guideline, can co-occur if different guidelines
+		const sameGuideline = z3.Eq(guidelineIdFunc.call(r1), guidelineIdFunc.call(r2));
+		const diffGuideline = z3.Not(sameGuideline);
+
+		const intraGuidelineAlternative = z3.And(
+			sameGuideline,
+			z3.Eq(choiceExclusiveFunc.call(r1, r2), 1)
+		);
+		const crossGuidelineAlternative = z3.And(diffGuideline, z3.Eq(canCoOccurFunc.call(r1, r2), 1));
+		const workflowConstraint = z3.Or(intraGuidelineAlternative, crossGuidelineAlternative);
+
 		solver.add(
 			z3.And(
 				i1Rec,
@@ -55,7 +74,8 @@ export class AlternativeInteractionRule implements InteractionRule {
 				i1Value,
 				i2Value,
 				sameProperty,
-				sameDerivative
+				sameDerivative,
+				workflowConstraint
 			)
 		);
 	}

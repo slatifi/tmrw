@@ -270,18 +270,27 @@ describe('InteractionService', () => {
 					transition: { derivative: Derivative.INCREASE, property: 'prop' }
 				}
 			] as ContributionWithTransition[];
+			const workflowAnalysis = {
+				guidelineIdMap: new Map<number, number>([[recommendationStub.id, 0]]),
+				choiceExclusivePairs: new Set<string>(),
+				canCoOccurPairs: new Set<string>()
+			};
 
 			const result = (service as any).encodeData(
 				mockZ3,
 				mockSolver,
 				recommendations,
-				contributions
+				contributions,
+				workflowAnalysis
 			);
 
 			expect(result.recIdxMap).toBeDefined();
 			expect(result.contribIdxMap).toBeDefined();
 			expect(result.propertyMap).toBeDefined();
 			expect(result.strengthFunc).toBeDefined();
+			expect(result.guidelineIdFunc).toBeDefined();
+			expect(result.choiceExclusiveFunc).toBeDefined();
+			expect(result.canCoOccurFunc).toBeDefined();
 		});
 	});
 
@@ -341,8 +350,11 @@ describe('InteractionService', () => {
 			expect(functions.valueFunc).toBeDefined();
 			expect(functions.derivativeFunc).toBeDefined();
 			expect(functions.propertyFunc).toBeDefined();
+			expect(functions.guidelineIdFunc).toBeDefined();
+			expect(functions.choiceExclusiveFunc).toBeDefined();
+			expect(functions.canCoOccurFunc).toBeDefined();
 
-			expect(mockZ3.Function.declare).toHaveBeenCalledTimes(5);
+			expect(mockZ3.Function.declare).toHaveBeenCalledTimes(8);
 		});
 	});
 

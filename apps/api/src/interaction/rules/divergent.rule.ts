@@ -16,8 +16,7 @@ export class DivergentInteractionRule implements InteractionRule {
 
 	define(z3: Context, solver: Solver, vars: InteractionVariables, data: EncodedData) {
 		const { i1, i2 } = vars;
-
-		const { strengthFunc, contribRecIdFunc, propertyFunc, derivativeFunc } = data;
+		const { strengthFunc, contribRecIdFunc, propertyFunc, derivativeFunc, canCoOccurFunc } = data;
 
 		const r1 = z3.Int.const('r1');
 		const r2 = z3.Int.const('r2');
@@ -34,6 +33,9 @@ export class DivergentInteractionRule implements InteractionRule {
 		const r1Strength = z3.Eq(strengthFunc.call(r1), InteractionService.strengthMap.SHOULD);
 		const r2Strength = z3.Eq(strengthFunc.call(r2), InteractionService.strengthMap.SHOULD);
 
+		// only consider pairs whose recs can co-occur
+		const coOccur = z3.Eq(canCoOccurFunc.call(r1, r2), 1);
+
 		solver.add(
 			z3.And(
 				i1Rec,
@@ -43,7 +45,8 @@ export class DivergentInteractionRule implements InteractionRule {
 				sameProperty,
 				differentDerivatives,
 				r1Strength,
-				r2Strength
+				r2Strength,
+				coOccur
 			)
 		);
 	}

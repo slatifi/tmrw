@@ -46,7 +46,6 @@ export class GuidelineService {
 
 		const deepQuery = {
 			where: { id, OR: [{ public: true }, { userId }] },
-			omit: { workflow: true },
 			include: {
 				recommendations: {
 					include: {

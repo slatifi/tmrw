@@ -18,6 +18,9 @@ export interface EncodedData {
 	valueFunc: Z3Function;
 	derivativeFunc: Z3Function;
 	propertyFunc: Z3Function;
+	guidelineIdFunc: Z3Function;
+	choiceExclusiveFunc: Z3Function;
+	canCoOccurFunc: Z3Function;
 }
 
 export interface InteractionRule {

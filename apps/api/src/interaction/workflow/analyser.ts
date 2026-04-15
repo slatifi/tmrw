@@ -1,17 +1,20 @@
 import { WorkflowData } from '@repo/shared-types';
+import { Context } from 'z3-solver';
 import {
 	generateForwardAdjacencyList,
 	buildNodeMap,
 	getRecommendationId,
 	pairKey,
-	collectReachableRecIds,
-	getActionType
+	nodePairKey,
+	collectReachableRecNodeIds,
+	getActionType,
+	mapNodeKeysToRecKeys
 } from './utils';
 import { ActiveState, PathConditions, WorkflowAnalysis } from './types';
 import { ExpandedGuideline } from '@/cig/guideline/entities/expanded-guideline.entity';
-import { collectPathConditions, arePathConditionsMutuallyExclusive } from './conditions';
+import { collectPathConditions, checkPathConditionsCompatible } from './conditions';
 
-function findChoiceExclusivePairs(workflow: WorkflowData): Set<string> {
+export function findChoiceExclusivePairs(workflow: WorkflowData): Set<string> {
 	const pairs = new Set<string>();
 	const adj = generateForwardAdjacencyList(workflow);
 	const nodeMap = buildNodeMap(workflow);
@@ -20,16 +23,14 @@ function findChoiceExclusivePairs(workflow: WorkflowData): Set<string> {
 		if (node.type !== 'choice') continue;
 
 		const children = adj[node.id] || [];
-		const childRecIds = children
-			.map((childId) => {
-				const child = nodeMap.get(childId);
-				return child ? getRecommendationId(child) : null;
-			})
-			.filter((id): id is number => id !== null);
+		const childRecNodeIds = children.filter((childId) => {
+			const child = nodeMap.get(childId);
+			return child ? getRecommendationId(child) !== null : false;
+		});
 
-		for (let i = 0; i < childRecIds.length; i++) {
-			for (let j = i + 1; j < childRecIds.length; j++) {
-				pairs.add(pairKey(childRecIds[i], childRecIds[j]));
+		for (let i = 0; i < childRecNodeIds.length; i++) {
+			for (let j = i + 1; j < childRecNodeIds.length; j++) {
+				pairs.add(nodePairKey(childRecNodeIds[i], childRecNodeIds[j]));
 			}
 		}
 	}
@@ -37,7 +38,7 @@ function findChoiceExclusivePairs(workflow: WorkflowData): Set<string> {
 	return pairs;
 }
 
-function findDecisionExclusivePairs(workflow: WorkflowData): Set<string> {
+export function findDecisionExclusivePairs(workflow: WorkflowData): Set<string> {
 	const pairs = new Set<string>();
 	const adj = generateForwardAdjacencyList(workflow);
 	const nodeMap = buildNodeMap(workflow);
@@ -46,15 +47,18 @@ function findDecisionExclusivePairs(workflow: WorkflowData): Set<string> {
 		if (node.type !== 'decision') continue;
 
 		const branches = adj[node.id] || [];
-		const branchRecIds: number[][] = branches.map((branchRoot) =>
-			collectReachableRecIds(branchRoot, adj, nodeMap)
+		const branchNodeIds: string[][] = branches.map((branchRoot) =>
+			collectReachableRecNodeIds(branchRoot, adj, nodeMap)
 		);
 
-		for (let i = 0; i < branchRecIds.length; i++) {
-			for (let j = i + 1; j < branchRecIds.length; j++) {
-				for (const recA of branchRecIds[i]) {
-					for (const recB of branchRecIds[j]) {
-						pairs.add(pairKey(recA, recB));
+		for (let i = 0; i < branchNodeIds.length; i++) {
+			for (let j = i + 1; j < branchNodeIds.length; j++) {
+				for (const nodeA of branchNodeIds[i]) {
+					for (const nodeB of branchNodeIds[j]) {
+						if (branchNodeIds[i].includes(nodeB) || branchNodeIds[j].includes(nodeA)) {
+							continue;
+						}
+						pairs.add(nodePairKey(nodeA, nodeB));
 					}
 				}
 			}
@@ -64,12 +68,12 @@ function findDecisionExclusivePairs(workflow: WorkflowData): Set<string> {
 	return pairs;
 }
 
-function findCoOccurringPairs(
+export function findCoOccurringPairs(
 	workflow: WorkflowData,
 	choiceExclusive: Set<string>,
 	decisionExclusive: Set<string>
 ): Set<string> {
-	const coOccurring = new Set<string>();
+	const coOccurringNodes = new Set<string>();
 	const adj = generateForwardAdjacencyList(workflow);
 	const nodeMap = buildNodeMap(workflow);
 
@@ -84,31 +88,31 @@ function findCoOccurringPairs(
 		const actionType = getActionType(node);
 
 		const newActive: ActiveState = {
-			persistent: new Set(active.persistent),
-			momentary: new Set()
+			persistent: new Map(active.persistent),
+			momentary: new Map()
 		};
 
 		if (recId !== null && node.type === 'recommendation') {
 			switch (actionType) {
 				case 'Start':
-					newActive.persistent.add(recId);
+					newActive.persistent.set(recId, nodeId);
 					break;
 				case 'Stop':
 					newActive.persistent.delete(recId);
 					break;
 				case 'Give':
-					newActive.momentary.add(recId);
+					newActive.momentary.set(recId, nodeId);
 					break;
 				default:
-					newActive.persistent.add(recId);
 					break;
 			}
 		}
 
-		const allActive = [...newActive.persistent, ...newActive.momentary];
+		const allActive = [...newActive.persistent.entries(), ...newActive.momentary.entries()];
 		for (let i = 0; i < allActive.length; i++) {
 			for (let j = i + 1; j < allActive.length; j++) {
-				coOccurring.add(pairKey(allActive[i], allActive[j]));
+				if (allActive[i][0] === allActive[j][0]) continue;
+				coOccurringNodes.add(nodePairKey(allActive[i][1], allActive[j][1]));
 			}
 		}
 
@@ -120,20 +124,22 @@ function findCoOccurringPairs(
 
 	const startNode = workflow.nodes.find((n) => n.type === 'start');
 	if (startNode) {
-		dfs(startNode.id, { persistent: new Set(), momentary: new Set() }, new Set());
+		dfs(startNode.id, { persistent: new Map(), momentary: new Map() }, new Set());
 	}
 
-	// TODO: It might be that pairs are choice/decision exclusive but also can co-occur...
-	for (const pair of coOccurring) {
+	for (const pair of coOccurringNodes) {
 		if (choiceExclusive.has(pair) || decisionExclusive.has(pair)) {
-			coOccurring.delete(pair);
+			coOccurringNodes.delete(pair);
 		}
 	}
 
-	return coOccurring;
+	return mapNodeKeysToRecKeys(coOccurringNodes, nodeMap);
 }
 
-export function analyseWorkflows(guidelines: ExpandedGuideline[]): WorkflowAnalysis {
+export async function analyseWorkflows(
+	guidelines: ExpandedGuideline[],
+	z3: Context
+): Promise<WorkflowAnalysis> {
 	const guidelineIdMap = new Map<number, number>();
 	const allChoiceExclusive = new Set<string>();
 	const allCanCoOccur = new Set<string>();
@@ -151,9 +157,16 @@ export function analyseWorkflows(guidelines: ExpandedGuideline[]): WorkflowAnaly
 
 		const workflow = guideline.workflow as unknown as WorkflowData | null;
 		if (workflow && workflow.nodes && workflow.edges) {
-			const choiceExclusive = findChoiceExclusivePairs(workflow);
-			const decisionExclusive = findDecisionExclusivePairs(workflow);
-			const coOccurring = findCoOccurringPairs(workflow, choiceExclusive, decisionExclusive);
+			const choiceExclusiveNodes = findChoiceExclusivePairs(workflow);
+			const decisionExclusiveNodes = findDecisionExclusivePairs(workflow);
+			const coOccurring = findCoOccurringPairs(
+				workflow,
+				choiceExclusiveNodes,
+				decisionExclusiveNodes
+			);
+
+			const nodeMap = buildNodeMap(workflow);
+			const choiceExclusive = mapNodeKeysToRecKeys(choiceExclusiveNodes, nodeMap);
 
 			for (const pair of choiceExclusive) allChoiceExclusive.add(pair);
 			for (const pair of coOccurring) allCanCoOccur.add(pair);
@@ -179,7 +192,8 @@ export function analyseWorkflows(guidelines: ExpandedGuideline[]): WorkflowAnaly
 					const conditionsB = allPathConditions.get(recB);
 
 					if (conditionsA && conditionsB) {
-						if (!arePathConditionsMutuallyExclusive(conditionsA, conditionsB)) {
+						const compatible = await checkPathConditionsCompatible(z3, conditionsA, conditionsB);
+						if (compatible) {
 							allCanCoOccur.add(pairKey(recA, recB));
 						}
 					} else {

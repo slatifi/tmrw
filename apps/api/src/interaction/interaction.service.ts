@@ -81,13 +81,13 @@ export class InteractionService {
 		const contributions = recommendations.flatMap((r) => r.contributions);
 		if (recommendations.length === 0) return {};
 
-		const workflowAnalysis = analyseWorkflows(guidelines);
-
 		const { Context, em } = await init();
 		const z3 = Context('main');
-		const solver = new z3.Solver();
 
 		try {
+			const workflowAnalysis = await analyseWorkflows(guidelines, z3);
+			const solver = new z3.Solver();
+
 			const encodedData: EncodedData = this.encodeData(
 				z3,
 				solver,

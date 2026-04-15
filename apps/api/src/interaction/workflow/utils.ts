@@ -5,12 +5,17 @@ import {
 	ActionType,
 	WorkflowEdge,
 	ConditionGroup,
-	DecisionEdgeData
+	DecisionEdgeData,
+	EdgeConstraint
 } from '@repo/shared-types';
 export { generateForwardAdjacencyList } from '@/cig/guideline/transpiler/utils';
 
 export function pairKey(a: number, b: number): string {
 	return `${Math.min(a, b)},${Math.max(a, b)}`;
+}
+
+export function nodePairKey(a: string, b: string): string {
+	return a < b ? `${a},${b}` : `${b},${a}`;
 }
 
 export function buildNodeMap(workflow: WorkflowData): Map<string, WorkflowNode> {
@@ -42,12 +47,17 @@ export function getEdgeConditionGroup(edge: WorkflowEdge): ConditionGroup | unde
 	return data?.constraint?.conditionGroup;
 }
 
-export function collectReachableRecIds(
+export function getEdgeConstraint(edge: WorkflowEdge): EdgeConstraint | undefined {
+	const data = edge.data as unknown as DecisionEdgeData | undefined;
+	return data?.constraint;
+}
+
+export function collectReachableRecNodeIds(
 	startNodeId: string,
 	adj: Record<string, string[]>,
 	nodeMap: Map<string, WorkflowNode>
-): number[] {
-	const recIds: number[] = [];
+): string[] {
+	const nodeIds: string[] = [];
 	const visited = new Set<string>();
 	const queue = [startNodeId];
 
@@ -57,9 +67,8 @@ export function collectReachableRecIds(
 		visited.add(current);
 
 		const node = nodeMap.get(current);
-		if (node) {
-			const recId = getRecommendationId(node);
-			if (recId !== null) recIds.push(recId);
+		if (node && getRecommendationId(node) !== null) {
+			nodeIds.push(current);
 		}
 
 		const children = adj[current] || [];
@@ -68,5 +77,48 @@ export function collectReachableRecIds(
 		}
 	}
 
-	return recIds;
+	return nodeIds;
+}
+
+export function mapNodeKeysToRecKeys(
+	nodeKeys: Set<string>,
+	nodeMap: Map<string, WorkflowNode>
+): Set<string> {
+	const recKeys = new Set<string>();
+	for (const pair of nodeKeys) {
+		const [nA, nB] = pair.split(',');
+		const nodeA = nodeMap.get(nA);
+		const nodeB = nodeMap.get(nB);
+		if (!nodeA || !nodeB) continue;
+		const recA = getRecommendationId(nodeA);
+		const recB = getRecommendationId(nodeB);
+		if (recA === null || recB === null) continue;
+		recKeys.add(pairKey(recA, recB));
+	}
+	return recKeys;
+}
+
+export function getDecisionNodeConditionGroups(
+	node: WorkflowNode,
+	children: string[],
+	workflow: WorkflowData
+): ConditionGroup[] {
+	if (node.type !== 'decision') return [];
+
+	const conditionGroups: ConditionGroup[] = [];
+	for (const childId of children) {
+		const edge = getEdgeBetween(workflow, node.id, childId);
+		if (!edge) continue;
+		const constraint = getEdgeConstraint(edge);
+		if (
+			constraint &&
+			!constraint.isDefault &&
+			constraint.conditionGroup &&
+			constraint.conditionGroup.conditions.length > 0
+		) {
+			conditionGroups.push(constraint.conditionGroup);
+		}
+	}
+
+	return conditionGroups;
 }

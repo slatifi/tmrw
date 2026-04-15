@@ -6,11 +6,17 @@ export interface WorkflowAnalysis {
 	canCoOccurPairs: Set<string>;
 }
 
+// if a default edge, 'negated' is used as sibling conditions aren't met
+export type PathEdgeCondition =
+	| { kind: 'group'; group: ConditionGroup }
+	| { kind: 'negated'; groups: ConditionGroup[] };
+
+// list of possible paths to reach a rec, each path is a conjunct on conditions
 export interface PathConditions {
-	conditions: ConditionGroup[];
+	paths: PathEdgeCondition[][];
 }
 
 export interface ActiveState {
-	persistent: Set<number>;
-	momentary: Set<number>;
+	persistent: Map<number, string>; // rec id -> node id
+	momentary: Map<number, string>;
 }

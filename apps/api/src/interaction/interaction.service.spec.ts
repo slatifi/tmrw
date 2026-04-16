@@ -15,6 +15,8 @@ import { RecommendationStrength, ContributionValue, Derivative } from '@prisma/c
 import { RecommendationWithContributions } from '@/cig/recommendation/recommendation.interface';
 import { ContributionWithTransition } from '@/cig/contribution/contribution.interface';
 import { InteractionRule, InteractionEntity } from './interaction-rule.interface';
+import { WorkflowAnalysis } from './workflow/types';
+import { pairKey } from './workflow/utils';
 
 import { expandedGuidelineStub, guidelineStub } from 'test/fixtures/guideline.stub';
 import { recommendationStub } from 'test/fixtures/recommendation.stub';
@@ -405,6 +407,144 @@ describe('InteractionService', () => {
 			expect(mockSolver.add).toHaveBeenCalledTimes(2);
 			expect(mockVariables.i1.lt).toHaveBeenCalledWith(3);
 			expect(mockVariables.i2.lt).toHaveBeenCalledWith(3);
+		});
+	});
+
+	describe('addWorkflowConstraints', () => {
+		let mockZ3: any;
+		let mockSolver: any;
+		let mockFunctions: any;
+		let eqCalls: [any, any][];
+		let callArgs: any[];
+
+		beforeEach(() => {
+			eqCalls = [];
+			callArgs = [];
+
+			mockZ3 = {
+				Int: {
+					sort: jest.fn().mockReturnValue({}),
+					val: jest.fn().mockImplementation((v: number) => ({ _val: v, toString: () => `${v}` }))
+				},
+				Function: {
+					declare: jest.fn().mockReturnValue({
+						call: jest.fn().mockImplementation((...args: any[]) => {
+							callArgs.push(args);
+							return { _funcCall: args };
+						})
+					})
+				},
+				Eq: jest.fn().mockImplementation((a: any, b: any) => {
+					eqCalls.push([a, b]);
+					return { _eq: [a, b] };
+				})
+			};
+			mockSolver = { add: jest.fn() };
+			mockFunctions = service['createZ3Functions'](mockZ3);
+		});
+
+		it('should assert guidelineId for each recommendation', () => {
+			const recommendations = [
+				{ ...recommendationStub, id: 10, contributions: [] },
+				{ ...recommendationStub, id: 20, contributions: [] }
+			] as RecommendationWithContributions[];
+
+			const recIdxMap = new Map<number, number>([
+				[10, 0],
+				[20, 1]
+			]);
+			const workflowAnalysis: WorkflowAnalysis = {
+				guidelineIdMap: new Map<number, number>([
+					[10, 0],
+					[20, 1]
+				]),
+				choiceExclusivePairs: new Set<string>(),
+				canCoOccurPairs: new Set<string>()
+			};
+
+			service['addWorkflowConstraints'](
+				mockZ3,
+				mockSolver,
+				recommendations,
+				recIdxMap,
+				mockFunctions,
+				workflowAnalysis
+			);
+
+			expect(mockSolver.add).toHaveBeenCalled();
+			const guidelineIdEqs = eqCalls.filter(([a]) => a && a._funcCall !== undefined);
+			expect(guidelineIdEqs.length).toBeGreaterThanOrEqual(2);
+		});
+
+		it('should assert choiceExclusive and canCoOccur for all rec pairs', () => {
+			const recommendations = [
+				{ ...recommendationStub, id: 10, contributions: [] },
+				{ ...recommendationStub, id: 20, contributions: [] },
+				{ ...recommendationStub, id: 30, contributions: [] }
+			] as RecommendationWithContributions[];
+
+			const recIdxMap = new Map<number, number>([
+				[10, 0],
+				[20, 1],
+				[30, 2]
+			]);
+			const workflowAnalysis: WorkflowAnalysis = {
+				guidelineIdMap: new Map<number, number>([
+					[10, 0],
+					[20, 0],
+					[30, 1]
+				]),
+				choiceExclusivePairs: new Set<string>([pairKey(10, 20)]),
+				canCoOccurPairs: new Set<string>([pairKey(10, 30), pairKey(20, 30)])
+			};
+
+			mockSolver.add.mockClear();
+
+			service['addWorkflowConstraints'](
+				mockZ3,
+				mockSolver,
+				recommendations,
+				recIdxMap,
+				mockFunctions,
+				workflowAnalysis
+			);
+
+			expect(mockSolver.add).toHaveBeenCalled();
+			const addedArgs = mockSolver.add.mock.calls.flat();
+			expect(addedArgs.length).toBeGreaterThan(0);
+		});
+
+		it('should assert symmetric constraints for choiceExclusive and canCoOccur', () => {
+			const recommendations = [
+				{ ...recommendationStub, id: 10, contributions: [] },
+				{ ...recommendationStub, id: 20, contributions: [] }
+			] as RecommendationWithContributions[];
+
+			const recIdxMap = new Map<number, number>([
+				[10, 0],
+				[20, 1]
+			]);
+			const workflowAnalysis: WorkflowAnalysis = {
+				guidelineIdMap: new Map<number, number>([
+					[10, 0],
+					[20, 0]
+				]),
+				choiceExclusivePairs: new Set<string>([pairKey(10, 20)]),
+				canCoOccurPairs: new Set<string>([pairKey(10, 20)])
+			};
+
+			mockSolver.add.mockClear();
+
+			service['addWorkflowConstraints'](
+				mockZ3,
+				mockSolver,
+				recommendations,
+				recIdxMap,
+				mockFunctions,
+				workflowAnalysis
+			);
+
+			expect(mockSolver.add).toHaveBeenCalledTimes(14);
 		});
 	});
 });

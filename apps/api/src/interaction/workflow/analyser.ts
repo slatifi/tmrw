@@ -77,6 +77,7 @@ export function findCoOccurringPairs(
 	const adj = generateForwardAdjacencyList(workflow);
 	const nodeMap = buildNodeMap(workflow);
 
+	// in hindsight, not sure closures were the best choice lol
 	function dfs(nodeId: string, active: ActiveState, visited: Set<string>): void {
 		if (visited.has(nodeId)) return;
 		visited.add(nodeId);

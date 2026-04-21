@@ -4,7 +4,6 @@
   "private": true,
   "description": "Tool to deploy and manage TMRW BPMN workflows",
   "scripts": {
-    "build": "go build -o dist/cli cmd/cli/main.go",
     "test": "go test -v ./...",
     "lint": "go vet ./...",
     "format": "gofmt -w ."

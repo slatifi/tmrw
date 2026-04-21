@@ -14,10 +14,6 @@ export class SnomedService implements OnModuleInit {
 
 	constructor(private configService: ConfigService) {}
 
-	// TODO: There is an issue with better-sqlite3 and pnpm install - need to update dockerfile
-	//
-	// https://github.com/WiseLibs/better-sqlite3/issues/146
-	// https://github.com/WiseLibs/better-sqlite3/issues/1378
 	onModuleInit() {
 		const dbPath = this.configService.get<string>('SNOMED_TC_DB_PATH');
 		if (dbPath) {

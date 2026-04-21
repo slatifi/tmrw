@@ -157,7 +157,7 @@ export async function analyseWorkflows(
 		}
 
 		const workflow = guideline.workflow as unknown as WorkflowData | null;
-		if (workflow && workflow.nodes && workflow.edges) {
+		if (workflow && workflow.nodes && workflow.edges && workflow.nodes.length > 1) {
 			const choiceExclusiveNodes = findChoiceExclusivePairs(workflow);
 			const decisionExclusiveNodes = findDecisionExclusivePairs(workflow);
 			const coOccurring = findCoOccurringPairs(

@@ -8,6 +8,8 @@ import {
 	DecisionEdgeData,
 	EdgeConstraint
 } from '@repo/shared-types';
+import { WorkflowIndex } from './types';
+import { generateForwardAdjacencyList } from '@/cig/guideline/transpiler/utils';
 export { generateForwardAdjacencyList } from '@/cig/guideline/transpiler/utils';
 
 export function pairKey(a: number, b: number): string {
@@ -22,6 +24,10 @@ export function buildNodeMap(workflow: WorkflowData): Map<string, WorkflowNode> 
 	return new Map(workflow.nodes.map((n) => [n.id, n]));
 }
 
+export function edgeKey(source: string, target: string): string {
+	return `${source}->${target}`;
+}
+
 export function getRecommendationId(node: WorkflowNode): number | null {
 	if (node.type !== 'recommendation') return null;
 	const data = node.data as unknown as RecommendationNodeData;
@@ -32,14 +38,6 @@ export function getActionType(node: WorkflowNode): ActionType | null {
 	if (node.type !== 'recommendation') return null;
 	const data = node.data as unknown as RecommendationNodeData;
 	return data?.actionType ?? null;
-}
-
-export function getEdgeBetween(
-	workflow: WorkflowData,
-	source: string,
-	target: string
-): WorkflowEdge | undefined {
-	return workflow.edges.find((e) => e.source === source && e.target === target);
 }
 
 export function getEdgeConditionGroup(edge: WorkflowEdge): ConditionGroup | undefined {
@@ -60,9 +58,10 @@ export function collectReachableRecNodeIds(
 	const nodeIds: string[] = [];
 	const visited = new Set<string>();
 	const queue = [startNodeId];
+	let cursor = 0;
 
-	while (queue.length > 0) {
-		const current = queue.shift()!;
+	while (cursor < queue.length) {
+		const current = queue[cursor++]!;
 		if (visited.has(current)) continue;
 		visited.add(current);
 
@@ -98,17 +97,38 @@ export function mapNodeKeysToRecKeys(
 	return recKeys;
 }
 
-export function getDecisionNodeConditionGroups(
-	node: WorkflowNode,
-	children: string[],
-	workflow: WorkflowData
-): ConditionGroup[] {
-	if (node.type !== 'decision') return [];
+export function setDifference(left: Set<string>, right: Set<string>): string[] {
+	const result: string[] = [];
+	for (const value of left) {
+		if (!right.has(value)) {
+			result.push(value);
+		}
+	}
+	return result;
+}
 
-	const conditionGroups: ConditionGroup[] = [];
-	for (const childId of children) {
-		const edge = getEdgeBetween(workflow, node.id, childId);
-		if (!edge) continue;
+export function buildWorkflowIndex(workflow: WorkflowData): WorkflowIndex {
+	const adj = generateForwardAdjacencyList(workflow);
+	const nodeMap = buildNodeMap(workflow);
+	const edgeMap = new Map<string, WorkflowEdge>();
+	const decisionConditionGroups = new Map<string, ConditionGroup[]>();
+	let startNodeId: string | null = null;
+
+	for (const node of workflow.nodes) {
+		if (startNodeId === null && node.type === 'start') {
+			startNodeId = node.id;
+		}
+		if (node.type === 'decision') {
+			decisionConditionGroups.set(node.id, []);
+		}
+	}
+
+	for (const edge of workflow.edges) {
+		edgeMap.set(edgeKey(edge.source, edge.target), edge);
+
+		const sourceNode = nodeMap.get(edge.source);
+		if (sourceNode?.type !== 'decision') continue;
+
 		const constraint = getEdgeConstraint(edge);
 		if (
 			constraint &&
@@ -116,9 +136,15 @@ export function getDecisionNodeConditionGroups(
 			constraint.conditionGroup &&
 			constraint.conditionGroup.conditions.length > 0
 		) {
-			conditionGroups.push(constraint.conditionGroup);
+			decisionConditionGroups.get(sourceNode.id)?.push(constraint.conditionGroup);
 		}
 	}
 
-	return conditionGroups;
+	return {
+		adj,
+		nodeMap,
+		edgeMap,
+		startNodeId,
+		decisionConditionGroups
+	};
 }

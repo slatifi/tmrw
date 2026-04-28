@@ -289,6 +289,9 @@ describe('InteractionService', () => {
 			expect(result.recIdxMap).toBeDefined();
 			expect(result.contribIdxMap).toBeDefined();
 			expect(result.propertyMap).toBeDefined();
+			expect(result.recommendationByIdx).toBeDefined();
+			expect(result.contributionByIdx).toBeDefined();
+			expect(result.actionByRecommendationId).toBeDefined();
 			expect(result.strengthFunc).toBeDefined();
 			expect(result.guidelineIdFunc).toBeDefined();
 			expect(result.choiceExclusiveFunc).toBeDefined();
@@ -323,6 +326,10 @@ describe('InteractionService', () => {
 			expect(mappings.propertyMap.get('prop1')).toBe(0);
 			expect(mappings.propertyMap.get('prop2')).toBe(1);
 			expect(mappings.propertyMap.size).toBe(2);
+			expect(mappings.recommendationByIdx[0]?.id).toBe(1);
+			expect(mappings.recommendationByIdx[2]?.id).toBe(3);
+			expect(mappings.contributionByIdx[1]?.id).toBe(2);
+			expect(mappings.actionByRecommendationId.get(2)).toBe(recommendationStub.action);
 		});
 
 		it('should handle contributions without transitions', () => {

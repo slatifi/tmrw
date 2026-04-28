@@ -2,6 +2,7 @@ import { WorkflowData, WorkflowNode, WorkflowEdge } from '@repo/shared-types';
 import { collectPathConditions, checkPathConditionsCompatible } from './conditions';
 import { PathConditions } from './types';
 import { Context, init } from 'z3-solver';
+import { buildWorkflowIndex } from './utils';
 
 // ---------------------------------------------------------------------------
 // Helpers to build workflow fixtures
@@ -64,7 +65,7 @@ describe('collectPathConditions', () => {
 			nodes: [node('s', 'start')],
 			edges: []
 		};
-		const result = collectPathConditions(workflow);
+		const result = collectPathConditions(buildWorkflowIndex(workflow));
 		expect(result.size).toBe(0);
 	});
 
@@ -73,7 +74,7 @@ describe('collectPathConditions', () => {
 			nodes: [node('s', 'start'), recNode('r1', 10)],
 			edges: [edge('e1', 's', 'r1')]
 		};
-		const result = collectPathConditions(workflow);
+		const result = collectPathConditions(buildWorkflowIndex(workflow));
 		expect(result.has(10)).toBe(true);
 		const paths = result.get(10)!.paths;
 		expect(paths).toHaveLength(1);
@@ -91,7 +92,7 @@ describe('collectPathConditions', () => {
 				})
 			]
 		};
-		const result = collectPathConditions(workflow);
+		const result = collectPathConditions(buildWorkflowIndex(workflow));
 		expect(result.has(10)).toBe(true);
 		const paths = result.get(10)!.paths;
 		expect(paths).toHaveLength(1);
@@ -117,7 +118,7 @@ describe('collectPathConditions', () => {
 				defaultEdge('e2', 'd', 'r2')
 			]
 		};
-		const result = collectPathConditions(workflow);
+		const result = collectPathConditions(buildWorkflowIndex(workflow));
 
 		// rec 10: should have kind=group with the age condition
 		const paths10 = result.get(10)!.paths;
@@ -167,7 +168,7 @@ describe('collectPathConditions', () => {
 				defaultEdge('e3', 'd', 'r3')
 			]
 		};
-		const result = collectPathConditions(workflow);
+		const result = collectPathConditions(buildWorkflowIndex(workflow));
 
 		const paths30 = result.get(30)!.paths;
 		expect(paths30).toHaveLength(1);
@@ -184,7 +185,7 @@ describe('collectPathConditions', () => {
 			nodes: [node('s', 'start'), node('d', 'decision'), recNode('r1', 10)],
 			edges: [edge('e0', 's', 'd'), defaultEdge('e1', 'd', 'r1')]
 		};
-		const result = collectPathConditions(workflow);
+		const result = collectPathConditions(buildWorkflowIndex(workflow));
 		const paths10 = result.get(10)!.paths;
 		expect(paths10).toHaveLength(1);
 		// No conditions should be on the path since default is unconditional here
@@ -215,7 +216,7 @@ describe('collectPathConditions', () => {
 				})
 			]
 		};
-		const result = collectPathConditions(workflow);
+		const result = collectPathConditions(buildWorkflowIndex(workflow));
 		const paths10 = result.get(10)!.paths;
 		expect(paths10).toHaveLength(2); // two paths to the same rec
 		// Verify each path has exactly one edge condition
@@ -251,7 +252,7 @@ describe('collectPathConditions', () => {
 				})
 			]
 		};
-		const result = collectPathConditions(workflow);
+		const result = collectPathConditions(buildWorkflowIndex(workflow));
 		const paths10 = result.get(10)!.paths;
 		expect(paths10).toHaveLength(1);
 		// Path should have 2 edge conditions: age > 65 AND has diabetes
@@ -266,7 +267,7 @@ describe('collectPathConditions', () => {
 			nodes: [node('s', 'start'), recNode('r1', 10), recNode('r2', 20)],
 			edges: [edge('e1', 's', 'r1'), edge('e2', 'r1', 'r2')]
 		};
-		const result = collectPathConditions(workflow);
+		const result = collectPathConditions(buildWorkflowIndex(workflow));
 		expect(result.get(10)!.paths[0]).toHaveLength(0);
 		expect(result.get(20)!.paths[0]).toHaveLength(0);
 	});
@@ -276,7 +277,7 @@ describe('collectPathConditions', () => {
 			nodes: [recNode('r1', 10)],
 			edges: []
 		};
-		const result = collectPathConditions(workflow);
+		const result = collectPathConditions(buildWorkflowIndex(workflow));
 		expect(result.size).toBe(0);
 	});
 });

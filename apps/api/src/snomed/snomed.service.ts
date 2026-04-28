@@ -76,7 +76,7 @@ export class SnomedService implements OnModuleInit {
 			? this.subsumesFromDb(codeA, codeB)
 			: await this.subsumesFromTerminologyServer(codeA, codeB);
 
-		this.addToCache(this.getCacheKey(codeA, codeB), value);
+		this.addBidirectionalCacheEntries(codeA, codeB, value);
 		return value;
 	}
 
@@ -131,5 +131,21 @@ export class SnomedService implements OnModuleInit {
 			if (firstKey) this.subsumesCache.delete(firstKey);
 		}
 		this.subsumesCache.set(key, value);
+	}
+
+	private addBidirectionalCacheEntries(codeA: string, codeB: string, value: SNOMEDSubsumes) {
+		this.addToCache(this.getCacheKey(codeA, codeB), value);
+		this.addToCache(this.getCacheKey(codeB, codeA), this.reverseSubsumption(value));
+	}
+
+	private reverseSubsumption(value: SNOMEDSubsumes): SNOMEDSubsumes {
+		switch (value) {
+			case SNOMEDSubsumes.SUBSUMES:
+				return SNOMEDSubsumes.SUMSUMED_BY;
+			case SNOMEDSubsumes.SUMSUMED_BY:
+				return SNOMEDSubsumes.SUBSUMES;
+			default:
+				return value;
+		}
 	}
 }

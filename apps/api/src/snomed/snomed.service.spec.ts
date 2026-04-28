@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { SnomedService } from './snomed.service';
 import { ConfigService } from '@nestjs/config';
+import { SNOMEDSubsumes } from './snomed.interface';
 
 describe('SnomedService', () => {
 	let service: SnomedService;
@@ -66,5 +67,18 @@ describe('SnomedService', () => {
 		await expect(service.getAuthToken()).rejects.toThrow(
 			'Failed to fetch SNOMED auth token: Unauthorized'
 		);
+	});
+
+	it('should cache reverse subsumption lookups bidirectionally', async () => {
+		const subsumesFromServer = jest
+			.spyOn(service as any, 'subsumesFromTerminologyServer')
+			.mockResolvedValue(SNOMEDSubsumes.SUBSUMES);
+
+		const first = await service.subsumes('111', '222');
+		const second = await service.subsumes('222', '111');
+
+		expect(first).toBe(SNOMEDSubsumes.SUBSUMES);
+		expect(second).toBe(SNOMEDSubsumes.SUMSUMED_BY);
+		expect(subsumesFromServer).toHaveBeenCalledTimes(1);
 	});
 });

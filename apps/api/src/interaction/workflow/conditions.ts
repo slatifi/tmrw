@@ -1,21 +1,27 @@
-import { WorkflowData, ConditionGroup, Condition } from '@repo/shared-types';
+import { ConditionGroup, Condition } from '@repo/shared-types';
 import { Context } from 'z3-solver';
-import { PathConditions, PathEdgeCondition } from './types';
-import {
-	generateForwardAdjacencyList,
-	buildNodeMap,
-	getRecommendationId,
-	getEdgeBetween,
-	getEdgeConstraint,
-	getDecisionNodeConditionGroups
-} from './utils';
+import { PathConditions, PathEdgeCondition, WorkflowIndex } from './types';
+import { getRecommendationId, edgeKey, getEdgeConstraint } from './utils';
 
-export function collectPathConditions(workflow: WorkflowData): Map<number, PathConditions> {
+type Z3Bool = ReturnType<Context['Bool']['val']>;
+
+const pathConditionsFormulaCache = new WeakMap<Context, WeakMap<PathConditions, Z3Bool>>();
+
+function getPathConditionsFormulaCache(z3: Context): WeakMap<PathConditions, Z3Bool> {
+	let cache = pathConditionsFormulaCache.get(z3);
+	if (!cache) {
+		cache = new WeakMap<PathConditions, Z3Bool>();
+		pathConditionsFormulaCache.set(z3, cache);
+	}
+	return cache;
+}
+
+export function collectPathConditions(workflowIndex: WorkflowIndex): Map<number, PathConditions> {
 	const result = new Map<number, PathConditions>();
-	const adj = generateForwardAdjacencyList(workflow);
-	const nodeMap = buildNodeMap(workflow);
+	const { adj, nodeMap, startNodeId } = workflowIndex;
+	const currentPath: PathEdgeCondition[] = [];
 
-	function dfs(nodeId: string, currentPath: PathEdgeCondition[]): void {
+	function dfs(nodeId: string): void {
 		const node = nodeMap.get(nodeId);
 		if (!node) return;
 
@@ -32,51 +38,53 @@ export function collectPathConditions(workflow: WorkflowData): Map<number, PathC
 		const children = adj[nodeId] || [];
 
 		for (const childId of children) {
-			const edge = getEdgeBetween(workflow, nodeId, childId);
+			const edge = workflowIndex.edgeMap.get(edgeKey(nodeId, childId));
 			if (!edge) {
-				dfs(childId, currentPath);
+				dfs(childId);
 				continue;
 			}
 
 			const isDecision = node.type === 'decision';
 			const constraint = getEdgeConstraint(edge);
+			let pathCondition: PathEdgeCondition | null = null;
 
 			if (isDecision && constraint?.isDefault) {
-				const siblingGroups = getDecisionNodeConditionGroups(node, children, workflow);
+				const siblingGroups = workflowIndex.decisionConditionGroups.get(node.id) ?? [];
 				if (siblingGroups && siblingGroups.length > 0) {
-					const negatedCondition: PathEdgeCondition = {
+					pathCondition = {
 						kind: 'negated',
 						groups: siblingGroups
 					};
-					dfs(childId, [...currentPath, negatedCondition]);
-				} else {
-					dfs(childId, currentPath);
 				}
 			} else if (
 				isDecision &&
 				constraint?.conditionGroup &&
 				constraint.conditionGroup.conditions.length > 0
 			) {
-				const edgeCondition: PathEdgeCondition = {
+				pathCondition = {
 					kind: 'group',
 					group: constraint.conditionGroup
 				};
-				dfs(childId, [...currentPath, edgeCondition]);
-			} else {
-				dfs(childId, currentPath);
+			}
+
+			if (pathCondition) {
+				currentPath.push(pathCondition);
+			}
+
+			dfs(childId);
+
+			if (pathCondition) {
+				currentPath.pop();
 			}
 		}
 	}
 
-	const startNode = workflow.nodes.find((n) => n.type === 'start');
-	if (startNode) {
-		dfs(startNode.id, []);
+	if (startNodeId) {
+		dfs(startNodeId);
 	}
 
 	return result;
 }
-
-type Z3Bool = ReturnType<Context['Bool']['val']>;
 
 function encodeConditionToZ3(z3: Context, condition: Condition): Z3Bool {
 	switch (condition.type) {
@@ -140,10 +148,17 @@ function encodePathToZ3(z3: Context, path: PathEdgeCondition[]): Z3Bool {
 }
 
 function encodePathConditionsToZ3(z3: Context, pc: PathConditions): Z3Bool {
+	const cache = getPathConditionsFormulaCache(z3);
+	const cached = cache.get(pc);
+	if (cached) {
+		return cached;
+	}
+
 	if (pc.paths.length === 0) return z3.Bool.val(true);
 	const pathFormulas = pc.paths.map((p) => encodePathToZ3(z3, p));
-	if (pathFormulas.length === 1) return pathFormulas[0];
-	return z3.Or(...pathFormulas);
+	const encoded = pathFormulas.length === 1 ? pathFormulas[0] : z3.Or(...pathFormulas);
+	cache.set(pc, encoded);
+	return encoded;
 }
 
 export async function checkPathConditionsCompatible(

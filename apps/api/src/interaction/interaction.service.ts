@@ -37,6 +37,7 @@ import { WorkflowAnalysis } from './workflow/types';
 @Injectable()
 export class InteractionService {
 	private readonly rules = new Map<string, InteractionRule>();
+	private z3Promise: Promise<Awaited<ReturnType<typeof init>>> | null = null;
 	// Map enums to ints
 	static strengthMap = { [RecommendationStrength.SHOULD]: 1, [RecommendationStrength.NOT]: 0 };
 	static derivativeMap = {
@@ -76,41 +77,44 @@ export class InteractionService {
 		rules.forEach((r) => this.rules.set(r.type, r));
 	}
 
+	private getZ3() {
+		if (!this.z3Promise) {
+			this.z3Promise = init();
+		}
+		return this.z3Promise;
+	}
+
 	async findAll(guidelines: ExpandedGuideline[]): Promise<InteractionResult> {
 		const recommendations = guidelines.flatMap((g) => g.recommendations);
 		const contributions = recommendations.flatMap((r) => r.contributions);
 		if (recommendations.length === 0) return {};
 
-		const { Context, em } = await init();
+		const { Context } = await this.getZ3();
 		const z3 = Context('main');
 
-		try {
-			const workflowAnalysis = await analyseWorkflows(guidelines, z3);
-			const solver = new z3.Solver();
+		const workflowAnalysis = await analyseWorkflows(guidelines, z3);
+		const solver = new z3.Solver();
 
-			const encodedData: EncodedData = this.encodeData(
-				z3,
-				solver,
-				recommendations,
-				contributions,
-				workflowAnalysis
-			);
+		const encodedData: EncodedData = this.encodeData(
+			z3,
+			solver,
+			recommendations,
+			contributions,
+			workflowAnalysis
+		);
 
-			// Define integer variables for interacting indices
-			const i1: InteractionVariable = z3.Int.const('i1');
-			const i2: InteractionVariable = z3.Int.const('i2');
+		// Define integer variables for interacting indices
+		const i1: InteractionVariable = z3.Int.const('i1');
+		const i2: InteractionVariable = z3.Int.const('i2');
 
-			return await this.processInteractionRules(
-				z3,
-				solver,
-				{ i1, i2 },
-				encodedData,
-				recommendations,
-				contributions
-			);
-		} finally {
-			em.PThread.terminateAllThreads();
-		}
+		return await this.processInteractionRules(
+			z3,
+			solver,
+			{ i1, i2 },
+			encodedData,
+			recommendations,
+			contributions
+		);
 	}
 
 	private async processInteractionRules(
@@ -138,10 +142,7 @@ export class InteractionService {
 					variables.i2,
 					rule.entity,
 					rule.actionCheck,
-					encodedData.recIdxMap,
-					recommendations,
-					encodedData.contribIdxMap,
-					contributions
+					encodedData
 				);
 
 				if (pairs.length > 0) {
@@ -219,8 +220,18 @@ export class InteractionService {
 			)
 		];
 		const propertyMap = new Map<string, number>(uniqueProperties.map((prop, idx) => [prop, idx]));
+		const actionByRecommendationId = new Map<number, string>(
+			recommendations.map((rec) => [rec.id, rec.action])
+		);
 
-		return { recIdxMap, contribIdxMap, propertyMap };
+		return {
+			recIdxMap,
+			contribIdxMap,
+			propertyMap,
+			recommendationByIdx: recommendations as Recommendation[],
+			contributionByIdx: contributions,
+			actionByRecommendationId
+		};
 	}
 
 	private createZ3Functions(z3: Context) {
@@ -380,10 +391,7 @@ export class InteractionService {
 		i2: InteractionVariable,
 		entity: InteractionEntity,
 		actionChecks: InteractionActionCheck[] | undefined,
-		recIdxMap: Map<number, number>,
-		recommendations: Recommendation[],
-		contribIdxMap: Map<number, number>,
-		contributions: ContributionWithTransition[]
+		encodedData: EncodedData
 	): Promise<InteractingPair[]> {
 		const pairs: InteractingPair[] = [];
 
@@ -396,21 +404,8 @@ export class InteractionService {
 
 			const { pair, blockSymmetric } =
 				entity === 'contribution'
-					? await this.processContributionPair(
-							i1Val,
-							i2Val,
-							actionChecks,
-							contribIdxMap,
-							contributions,
-							recommendations
-						)
-					: await this.processRecommendationPair(
-							i1Val,
-							i2Val,
-							actionChecks,
-							recIdxMap,
-							recommendations
-						);
+					? await this.processContributionPair(i1Val, i2Val, actionChecks, encodedData)
+					: await this.processRecommendationPair(i1Val, i2Val, actionChecks, encodedData);
 
 			if (pair) {
 				pairs.push(pair);
@@ -430,11 +425,10 @@ export class InteractionService {
 		i1Val: number,
 		i2Val: number,
 		actionChecks: InteractionActionCheck[] | undefined,
-		recIdxMap: Map<number, number>,
-		recommendations: Recommendation[]
+		encodedData: EncodedData
 	): Promise<{ pair: InteractingPair | null; blockSymmetric: boolean }> {
-		const rec1 = recommendations.find((r) => recIdxMap.get(r.id) === i1Val);
-		const rec2 = recommendations.find((r) => recIdxMap.get(r.id) === i2Val);
+		const rec1 = encodedData.recommendationByIdx[i1Val];
+		const rec2 = encodedData.recommendationByIdx[i2Val];
 
 		if (!rec1 || !rec2) {
 			return { pair: null, blockSymmetric: true };
@@ -459,20 +453,18 @@ export class InteractionService {
 		i1Val: number,
 		i2Val: number,
 		actionChecks: InteractionActionCheck[] | undefined,
-		contribIdxMap: Map<number, number>,
-		contributions: ContributionWithTransition[],
-		recommendations: Recommendation[]
+		encodedData: EncodedData
 	): Promise<{ pair: InteractingPair | null; blockSymmetric: boolean }> {
-		const contrib1 = contributions.find((c) => contribIdxMap.get(c.id) === i1Val);
-		const contrib2 = contributions.find((c) => contribIdxMap.get(c.id) === i2Val);
+		const contrib1 = encodedData.contributionByIdx[i1Val];
+		const contrib2 = encodedData.contributionByIdx[i2Val];
 
 		if (!contrib1 || !contrib2) {
 			return { pair: null, blockSymmetric: true };
 		}
 
 		if (actionChecks) {
-			const actionA = recommendations.find((r) => r.id === contrib1.recommendationId)?.action;
-			const actionB = recommendations.find((r) => r.id === contrib2.recommendationId)?.action;
+			const actionA = encodedData.actionByRecommendationId.get(contrib1.recommendationId);
+			const actionB = encodedData.actionByRecommendationId.get(contrib2.recommendationId);
 			const valid = await this.handleActionCheck(actionChecks, actionA!, actionB!);
 
 			return {

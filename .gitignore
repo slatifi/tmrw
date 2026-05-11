@@ -9,6 +9,7 @@
 **/.svelte-kit/
 **/build
 *.tsbuildinfo
+**/benchmark-results/
 
 # Prisma 
 **/generated/prisma/

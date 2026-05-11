@@ -7,6 +7,8 @@
   "license": "UNLICENSED",
   "scripts": {
     "build": "prisma generate client && node scripts/sanitize-zod.mjs && nest build",
+    "benchmark:auto": "node --expose-gc -r ts-node/register -r tsconfig-paths/register scripts/benchmark.ts --plan auto --suite all --mode default --repeats 5 --warmup 1 --gc-between-runs",
+    "benchmark:auto-smoke": "node -r ts-node/register -r tsconfig-paths/register scripts/benchmark.ts --plan auto-smoke --suite all --mode default --repeats 1 --warmup 0",
     "check-types": "tsc --noEmit --project tsconfig.json",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start --env-file .env",

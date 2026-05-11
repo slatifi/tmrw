@@ -5,15 +5,26 @@ import { getRecommendationId, edgeKey, getEdgeConstraint } from './utils';
 
 type Z3Bool = ReturnType<Context['Bool']['val']>;
 
-const pathConditionsFormulaCache = new WeakMap<Context, WeakMap<PathConditions, Z3Bool>>();
+function andAll(z3: Context, expressions: Z3Bool[]): Z3Bool {
+	if (expressions.length === 0) return z3.Bool.val(true);
 
-function getPathConditionsFormulaCache(z3: Context): WeakMap<PathConditions, Z3Bool> {
-	let cache = pathConditionsFormulaCache.get(z3);
-	if (!cache) {
-		cache = new WeakMap<PathConditions, Z3Bool>();
-		pathConditionsFormulaCache.set(z3, cache);
+	let result = expressions[0];
+	for (let index = 1; index < expressions.length; index++) {
+		result = z3.And(result, expressions[index]!);
 	}
-	return cache;
+
+	return result;
+}
+
+function orAll(z3: Context, expressions: Z3Bool[]): Z3Bool {
+	if (expressions.length === 0) return z3.Bool.val(false);
+
+	let result = expressions[0];
+	for (let index = 1; index < expressions.length; index++) {
+		result = z3.Or(result, expressions[index]!);
+	}
+
+	return result;
 }
 
 export function collectPathConditions(workflowIndex: WorkflowIndex): Map<number, PathConditions> {
@@ -125,9 +136,7 @@ function encodeConditionToZ3(z3: Context, condition: Condition): Z3Bool {
 
 function encodeConditionGroupToZ3(z3: Context, group: ConditionGroup): Z3Bool {
 	const encoded = group.conditions.map((c) => encodeConditionToZ3(z3, c));
-	if (encoded.length === 0) return z3.Bool.val(true);
-	if (encoded.length === 1) return encoded[0];
-	return group.operator === 'AND' ? z3.And(...encoded) : z3.Or(...encoded);
+	return group.operator === 'AND' ? andAll(z3, encoded) : orAll(z3, encoded);
 }
 
 function encodeEdgeConditionToZ3(z3: Context, edgeCond: PathEdgeCondition): Z3Bool {
@@ -135,30 +144,21 @@ function encodeEdgeConditionToZ3(z3: Context, edgeCond: PathEdgeCondition): Z3Bo
 		return encodeConditionGroupToZ3(z3, edgeCond.group);
 	}
 	const negations = edgeCond.groups.map((g) => z3.Not(encodeConditionGroupToZ3(z3, g)));
-	if (negations.length === 0) return z3.Bool.val(true);
-	if (negations.length === 1) return negations[0];
-	return z3.And(...negations);
+	return andAll(z3, negations);
 }
 
 function encodePathToZ3(z3: Context, path: PathEdgeCondition[]): Z3Bool {
-	if (path.length === 0) return z3.Bool.val(true);
 	const encoded = path.map((ec) => encodeEdgeConditionToZ3(z3, ec));
-	if (encoded.length === 1) return encoded[0];
-	return z3.And(...encoded);
+	return andAll(z3, encoded);
 }
 
 function encodePathConditionsToZ3(z3: Context, pc: PathConditions): Z3Bool {
-	const cache = getPathConditionsFormulaCache(z3);
-	const cached = cache.get(pc);
-	if (cached) {
-		return cached;
-	}
-
-	if (pc.paths.length === 0) return z3.Bool.val(true);
-	const pathFormulas = pc.paths.map((p) => encodePathToZ3(z3, p));
-	const encoded = pathFormulas.length === 1 ? pathFormulas[0] : z3.Or(...pathFormulas);
-	cache.set(pc, encoded);
-	return encoded;
+	return pc.paths.length === 0
+		? z3.Bool.val(true)
+		: orAll(
+				z3,
+				pc.paths.map((p) => encodePathToZ3(z3, p))
+			);
 }
 
 export async function checkPathConditionsCompatible(
@@ -171,10 +171,14 @@ export async function checkPathConditionsCompatible(
 	}
 
 	const solver = new z3.Solver();
-	const reachableA = encodePathConditionsToZ3(z3, conditionsA);
-	const reachableB = encodePathConditionsToZ3(z3, conditionsB);
-	solver.add(z3.And(reachableA, reachableB));
+	try {
+		const reachableA = encodePathConditionsToZ3(z3, conditionsA);
+		const reachableB = encodePathConditionsToZ3(z3, conditionsB);
+		solver.add(reachableA, reachableB);
 
-	const result = await solver.check();
-	return result === 'sat';
+		const result = await solver.check();
+		return result === 'sat';
+	} finally {
+		solver.release();
+	}
 }

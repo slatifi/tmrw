@@ -16,3 +16,8 @@
 
 # DBs
 *.db
+
+# Python
+__pycache__/
+*.pyc
+venv/

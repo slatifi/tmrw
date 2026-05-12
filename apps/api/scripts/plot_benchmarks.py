@@ -8,6 +8,7 @@ from typing import Any
 
 import matplotlib.pyplot as plt
 from matplotlib.ticker import FuncFormatter
+import numpy as np
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
@@ -60,6 +61,12 @@ class AggregatedRow:
     p50_ms: float
     p95_ms: float
     runs: int
+
+
+@dataclass(frozen=True)
+class TrendFit:
+    model: str
+    r2: float
 
 
 def resolve_api_path(raw_path: str) -> Path:
@@ -590,11 +597,95 @@ def save_path_overview(rows: list[AggregatedRow], out_dir: Path, error_bars: str
     plt.close(figure)
 
 
+def r2_score(ys: list[float], predictions: list[float]) -> float:
+    ys_array = np.asarray(ys, dtype=float)
+    predictions_array = np.asarray(predictions, dtype=float)
+    mean_y = float(np.mean(ys_array))
+    total_variance = float(np.sum((ys_array - mean_y) ** 2))
+    residual_variance = float(np.sum((ys_array - predictions_array) ** 2))
+    return 1.0 - (residual_variance / total_variance)
+
+
+def fit_linear(xs: list[float], ys: list[float]) -> TrendFit | None:
+    xs_array = np.asarray(xs, dtype=float)
+    ys_array = np.asarray(ys, dtype=float)
+    if np.allclose(xs_array, xs_array[0]):
+        intercept = float(np.mean(ys_array))
+        predictions = np.full(xs_array.shape, intercept, dtype=float)
+        return TrendFit("linear", r2_score(ys, predictions.tolist()))
+
+    slope, intercept = np.polyfit(xs_array, ys_array, 1)
+    predictions = np.polyval([slope, intercept], xs_array)
+    return TrendFit("linear", r2_score(ys, predictions.tolist()))
+
+
+def fit_quadratic(xs: list[float], ys: list[float]) -> TrendFit | None:
+    xs_array = np.asarray(xs, dtype=float)
+    ys_array = np.asarray(ys, dtype=float)
+    try:
+        coefficients = np.polyfit(xs_array, ys_array, 2)
+    except np.linalg.LinAlgError:
+        return None
+
+    predictions = np.polyval(coefficients, xs_array)
+    return TrendFit("polynomial (quadratic)", r2_score(ys, predictions.tolist()))
+
+
+def fit_exponential(xs: list[float], ys: list[float]) -> TrendFit | None:
+    xs_array = np.asarray(xs, dtype=float)
+    ys_array = np.asarray(ys, dtype=float)
+    log_ys = np.log(ys_array)
+    slope, intercept = np.polyfit(xs_array, log_ys, 1)
+    predictions = np.exp(intercept + slope * xs_array)
+    return TrendFit("exponential", r2_score(ys, predictions))
+
+
+def classify_growth(rows: list[AggregatedRow]) -> tuple[TrendFit | None, list[TrendFit]]:
+    xs = [row.sweep_value for row in rows]
+    ys = [ms_to_seconds(row.avg_ms) for row in rows]
+
+    fits = [fit for fit in [fit_linear(xs, ys), fit_quadratic(xs, ys), fit_exponential(xs, ys)] if fit]
+    if not fits:
+        return None, []
+    best = max(fits, key=lambda fit: fit.r2)
+    return best, sorted(fits, key=lambda fit: fit.r2, reverse=True)
+
+
+def trend_summary_lines(rows: list[AggregatedRow]) -> list[str]:
+    series = [
+        ("Interaction recommendation count", interaction_recommendation_rows(rows)),
+        ("Interaction target interactions (equivalent)", interaction_target_rows(rows)),
+        ("Interaction target interactions (subsumption)", interaction_subsumption_rows(rows)),
+        ("Interaction filler nodes", interaction_filler_rows(rows)),
+        ("Workflow count", workflow_count_rows(rows)),
+        ("Workflow decision depth", workflow_depth_rows(rows)),
+        ("Workflow branch factor", workflow_branch_rows(rows)),
+        ("Path length", path_length_rows(rows)),
+        ("Path conditions per edge", path_conditions_rows(rows)),
+    ]
+
+    lines = ["Trend approximations", "These are simple least-squares fits over the plotted average-runtime series."]
+    for label, series_rows in series:
+        if len(series_rows) < 3:
+            lines.append(f"- {label}: insufficient data")
+            continue
+
+        best, fits = classify_growth(series_rows)
+        if best is None:
+            lines.append(f"- {label}: insufficient data")
+            continue
+
+        fit_summary = ", ".join(f"{fit.model} R^2={fit.r2:.4f}" for fit in fits)
+        lines.append(f"- {label}: best match is {best.model} ({fit_summary})")
+
+    return lines
 
 def write_run_summary(rows: list[AggregatedRow], out_dir: Path) -> None:
     lines = [
         "Benchmark plot inputs",
         f"Aggregated scenarios: {len(rows)}",
+        "",
+        *trend_summary_lines(rows),
     ]
     (out_dir / "plot-summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 

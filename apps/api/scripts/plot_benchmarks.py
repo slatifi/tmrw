@@ -163,9 +163,9 @@ def read_rows(csv_path: Path) -> list[BenchmarkRow]:
 
 
 def aggregate_rows(rows: list[BenchmarkRow]) -> list[AggregatedRow]:
-    grouped: dict[tuple[str, str], list[BenchmarkRow]] = defaultdict(list)
+    grouped: dict[tuple[str, str, str], list[BenchmarkRow]] = defaultdict(list)
     for row in rows:
-        grouped[(row.suite, stable_json(row.params))].append(row)
+        grouped[(row.suite, row.sweep_param, stable_json(row.params))].append(row)
 
     aggregated: list[AggregatedRow] = []
     for group_rows in grouped.values():

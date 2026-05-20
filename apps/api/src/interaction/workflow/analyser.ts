@@ -93,45 +93,35 @@ export function findCoOccurringPairs(
 ): Set<string> {
 	const coOccurringNodes = new Set<string>();
 	const { adj, nodeMap, startNodeId } = index;
-	const persistent = new Map<number, string>();
 
-	function emitPairsFor(recId: number, nodeId: string): void {
-		for (const [activeRecId, activeNodeId] of persistent) {
+	function emitPairsFor(active: Map<number, string>, recId: number, nodeId: string): void {
+		for (const [activeRecId, activeNodeId] of active) {
 			if (activeRecId === recId) continue;
 			coOccurringNodes.add(nodePairKey(activeNodeId, nodeId));
 		}
 	}
 
-	function dfs(nodeId: string, visited: Set<string>): void {
-		if (visited.has(nodeId)) return;
-		visited.add(nodeId);
-
+	function dfs(nodeId: string, active: Map<number, string>): void {
 		const node = nodeMap.get(nodeId);
-		if (!node) {
-			visited.delete(nodeId);
-			return;
-		}
+		if (!node) return;
 
+		let nextActive = active;
 		const recId = getRecommendationId(node);
 		const actionType = getActionType(node);
-		let previousPersisted = false;
-		let previousPersistentNodeId: string | undefined;
 
 		if (recId !== null && node.type === 'recommendation') {
+			nextActive = new Map(active);
+
 			switch (actionType) {
 				case 'Start':
-					emitPairsFor(recId, nodeId);
-					previousPersisted = persistent.has(recId);
-					previousPersistentNodeId = persistent.get(recId);
-					persistent.set(recId, nodeId);
+					emitPairsFor(active, recId, nodeId);
+					nextActive.set(recId, nodeId);
 					break;
 				case 'Stop':
-					previousPersisted = persistent.has(recId);
-					previousPersistentNodeId = persistent.get(recId);
-					persistent.delete(recId);
+					nextActive.delete(recId);
 					break;
 				case 'Give':
-					emitPairsFor(recId, nodeId);
+					emitPairsFor(active, recId, nodeId);
 					break;
 				default:
 					break;
@@ -139,29 +129,12 @@ export function findCoOccurringPairs(
 		}
 
 		for (const childId of adj[nodeId] || []) {
-			dfs(childId, visited);
+			dfs(childId, nextActive);
 		}
-
-		if (recId !== null && node.type === 'recommendation') {
-			switch (actionType) {
-				case 'Start':
-				case 'Stop':
-					if (previousPersisted && previousPersistentNodeId !== undefined) {
-						persistent.set(recId, previousPersistentNodeId);
-					} else {
-						persistent.delete(recId);
-					}
-					break;
-				default:
-					break;
-			}
-		}
-
-		visited.delete(nodeId);
 	}
 
 	if (startNodeId) {
-		dfs(startNodeId, new Set());
+		dfs(startNodeId, new Map());
 	}
 
 	for (const pair of coOccurringNodes) {

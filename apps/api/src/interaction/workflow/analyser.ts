@@ -6,8 +6,7 @@ import {
 	pairKey,
 	nodePairKey,
 	getActionType,
-	mapNodeKeysToRecKeys,
-	setDifference
+	mapNodeKeysToRecKeys
 } from './utils';
 import { PathConditions, WorkflowAnalysis, WorkflowIndex } from './types';
 import { ExpandedGuideline } from '@/cig/guideline/entities/expanded-guideline.entity';
@@ -36,61 +35,7 @@ export function findChoiceExclusivePairs(index: WorkflowIndex): Set<string> {
 	return pairs;
 }
 
-export function findDecisionExclusivePairs(index: WorkflowIndex): Set<string> {
-	const pairs = new Set<string>();
-	const { adj, nodeMap } = index;
-	const reachableRecCache = new Map<string, Set<string>>();
-
-	function getReachableRecSet(nodeId: string): Set<string> {
-		const cached = reachableRecCache.get(nodeId);
-		if (cached) {
-			return cached;
-		}
-
-		const node = nodeMap.get(nodeId);
-		const reachable = new Set<string>();
-		if (node && getRecommendationId(node) !== null) {
-			reachable.add(nodeId);
-		}
-
-		for (const childId of adj[nodeId] || []) {
-			for (const recNodeId of getReachableRecSet(childId)) {
-				reachable.add(recNodeId);
-			}
-		}
-
-		reachableRecCache.set(nodeId, reachable);
-		return reachable;
-	}
-
-	for (const node of nodeMap.values()) {
-		if (node.type !== 'decision') continue;
-
-		const branches = adj[node.id] || [];
-		const branchNodeSets = branches.map((branchRoot) => getReachableRecSet(branchRoot));
-
-		for (let i = 0; i < branchNodeSets.length; i++) {
-			for (let j = i + 1; j < branchNodeSets.length; j++) {
-				const onlyI = setDifference(branchNodeSets[i], branchNodeSets[j]);
-				const onlyJ = setDifference(branchNodeSets[j], branchNodeSets[i]);
-
-				for (const nodeA of onlyI) {
-					for (const nodeB of onlyJ) {
-						pairs.add(nodePairKey(nodeA, nodeB));
-					}
-				}
-			}
-		}
-	}
-
-	return pairs;
-}
-
-export function findCoOccurringPairs(
-	index: WorkflowIndex,
-	choiceExclusive: Set<string>,
-	decisionExclusive: Set<string>
-): Set<string> {
+export function findCoOccurringPairs(index: WorkflowIndex): Set<string> {
 	const coOccurringNodes = new Set<string>();
 	const { adj, nodeMap, startNodeId } = index;
 
@@ -137,12 +82,6 @@ export function findCoOccurringPairs(
 		dfs(startNodeId, new Map());
 	}
 
-	for (const pair of coOccurringNodes) {
-		if (choiceExclusive.has(pair) || decisionExclusive.has(pair)) {
-			coOccurringNodes.delete(pair);
-		}
-	}
-
 	return mapNodeKeysToRecKeys(coOccurringNodes, nodeMap);
 }
 
@@ -170,12 +109,7 @@ export async function analyseWorkflows(
 		if (workflow && workflow.nodes && workflow.edges && workflow.nodes.length > 1) {
 			const workflowIndex = buildWorkflowIndex(workflow);
 			const choiceExclusiveNodes = findChoiceExclusivePairs(workflowIndex);
-			const decisionExclusiveNodes = findDecisionExclusivePairs(workflowIndex);
-			const coOccurring = findCoOccurringPairs(
-				workflowIndex,
-				choiceExclusiveNodes,
-				decisionExclusiveNodes
-			);
+			const coOccurring = findCoOccurringPairs(workflowIndex);
 
 			const choiceExclusive = mapNodeKeysToRecKeys(choiceExclusiveNodes, workflowIndex.nodeMap);
 

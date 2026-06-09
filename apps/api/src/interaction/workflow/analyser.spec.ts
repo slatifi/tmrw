@@ -1,7 +1,6 @@
 import { WorkflowData, WorkflowNode, WorkflowEdge } from '@repo/shared-types';
 import {
 	findChoiceExclusivePairs,
-	findDecisionExclusivePairs,
 	findCoOccurringPairs,
 	analyseWorkflows
 } from './analyser';
@@ -176,108 +175,7 @@ describe('findChoiceExclusivePairs', () => {
 });
 
 // ---------------------------------------------------------------------------
-// findDecisionExclusivePairs (returns node-ID pairs)
-// ---------------------------------------------------------------------------
-
-describe('findDecisionExclusivePairs', () => {
-	it('should return empty set when no decision nodes exist', () => {
-		const workflow: WorkflowData = {
-			nodes: [node('s', 'start'), recNode('r1', 1)],
-			edges: [edge('e1', 's', 'r1')]
-		};
-		const result = findDecisionExclusivePairs(buildWorkflowIndex(workflow));
-		expect(result.size).toBe(0);
-	});
-
-	it('should identify recs in different decision branches as exclusive', () => {
-		const workflow: WorkflowData = {
-			nodes: [node('s', 'start'), node('d1', 'decision'), recNode('r1', 10), recNode('r2', 20)],
-			edges: [edge('e0', 's', 'd1'), edge('e1', 'd1', 'r1'), edge('e2', 'd1', 'r2')]
-		};
-		const result = findDecisionExclusivePairs(buildWorkflowIndex(workflow));
-		expect(result.has(nodePairKey('r1', 'r2'))).toBe(true);
-		expect(result.size).toBe(1);
-	});
-
-	it('should find deep reachable recs across decision branches', () => {
-		// decision -> branch1 -> rec10 -> rec11
-		// decision -> branch2 -> rec20
-		const workflow: WorkflowData = {
-			nodes: [
-				node('s', 'start'),
-				node('d1', 'decision'),
-				recNode('r1', 10),
-				recNode('r1b', 11),
-				recNode('r2', 20)
-			],
-			edges: [
-				edge('e0', 's', 'd1'),
-				edge('e1', 'd1', 'r1'),
-				edge('e2', 'r1', 'r1b'),
-				edge('e3', 'd1', 'r2')
-			]
-		};
-		const result = findDecisionExclusivePairs(buildWorkflowIndex(workflow));
-		expect(result.has(nodePairKey('r1', 'r2'))).toBe(true);
-		expect(result.has(nodePairKey('r1b', 'r2'))).toBe(true);
-		// r1 and r1b are in the same branch — not exclusive
-		expect(result.has(nodePairKey('r1', 'r1b'))).toBe(false);
-		expect(result.size).toBe(2);
-	});
-
-	it('should handle a decision with three branches', () => {
-		const workflow: WorkflowData = {
-			nodes: [
-				node('s', 'start'),
-				node('d1', 'decision'),
-				recNode('r1', 10),
-				recNode('r2', 20),
-				recNode('r3', 30)
-			],
-			edges: [
-				edge('e0', 's', 'd1'),
-				edge('e1', 'd1', 'r1'),
-				edge('e2', 'd1', 'r2'),
-				edge('e3', 'd1', 'r3')
-			]
-		};
-		const result = findDecisionExclusivePairs(buildWorkflowIndex(workflow));
-		expect(result.has(nodePairKey('r1', 'r2'))).toBe(true);
-		expect(result.has(nodePairKey('r1', 'r3'))).toBe(true);
-		expect(result.has(nodePairKey('r2', 'r3'))).toBe(true);
-		expect(result.size).toBe(3);
-	});
-
-	it('should not mark nodes as exclusive once branches merge back together', () => {
-		//          -> rec10 \
-		// decision           -> rec30
-		//	        -> rec20 /
-		const workflow: WorkflowData = {
-			nodes: [
-				node('s', 'start'),
-				node('d1', 'decision'),
-				recNode('r1', 10),
-				recNode('r2', 20),
-				recNode('r3', 30)
-			],
-			edges: [
-				edge('e0', 's', 'd1'),
-				edge('e1', 'd1', 'r1'),
-				edge('e2', 'd1', 'r2'),
-				edge('e3', 'r1', 'r3'),
-				edge('e4', 'r2', 'r3')
-			]
-		};
-		const result = findDecisionExclusivePairs(buildWorkflowIndex(workflow));
-		// r1 and r2 are exclusive (different branches)
-		expect(result.has(nodePairKey('r1', 'r2'))).toBe(true);
-		expect(result.has(nodePairKey('r1', 'r3'))).toBe(false);
-		expect(result.has(nodePairKey('r2', 'r3'))).toBe(false);
-	});
-});
-
-// ---------------------------------------------------------------------------
-// findCoOccurringPairs (takes node-ID exclusive sets, returns rec-ID pairs)
+// findCoOccurringPairs (returns rec-ID pairs)
 // ---------------------------------------------------------------------------
 
 describe('findCoOccurringPairs', () => {
@@ -286,7 +184,7 @@ describe('findCoOccurringPairs', () => {
 			nodes: [node('s', 'start'), recNode('r1', 10, 'Start'), recNode('r2', 20, 'Start')],
 			edges: [edge('e1', 's', 'r1'), edge('e2', 'r1', 'r2')]
 		};
-		const result = findCoOccurringPairs(buildWorkflowIndex(workflow), new Set(), new Set());
+		const result = findCoOccurringPairs(buildWorkflowIndex(workflow));
 		expect(result.has(pairKey(10, 20))).toBe(true);
 	});
 
@@ -302,7 +200,7 @@ describe('findCoOccurringPairs', () => {
 			],
 			edges: [edge('e1', 's', 'r1'), edge('e2', 'r1', 'r1stop'), edge('e3', 'r1stop', 'r2')]
 		};
-		const result = findCoOccurringPairs(buildWorkflowIndex(workflow), new Set(), new Set());
+		const result = findCoOccurringPairs(buildWorkflowIndex(workflow));
 		expect(result.has(pairKey(10, 20))).toBe(false);
 	});
 
@@ -320,32 +218,10 @@ describe('findCoOccurringPairs', () => {
 			],
 			edges: [edge('e1', 's', 'r1'), edge('e2', 'r1', 'r2'), edge('e3', 'r2', 'r3')]
 		};
-		const result = findCoOccurringPairs(buildWorkflowIndex(workflow), new Set(), new Set());
+		const result = findCoOccurringPairs(buildWorkflowIndex(workflow));
 		expect(result.has(pairKey(10, 20))).toBe(true);
 		expect(result.has(pairKey(10, 30))).toBe(true);
 		expect(result.has(pairKey(20, 30))).toBe(false);
-	});
-
-	it('should remove pairs that are choice-exclusive (node-ID based)', () => {
-		const workflow: WorkflowData = {
-			nodes: [node('s', 'start'), recNode('r1', 10, 'Start'), recNode('r2', 20, 'Start')],
-			edges: [edge('e1', 's', 'r1'), edge('e2', 'r1', 'r2')]
-		};
-		// Pass node-ID pair as the exclusive set
-		const choiceExclusive = new Set([nodePairKey('r1', 'r2')]);
-		const result = findCoOccurringPairs(buildWorkflowIndex(workflow), choiceExclusive, new Set());
-		expect(result.has(pairKey(10, 20))).toBe(false);
-	});
-
-	it('should remove pairs that are decision-exclusive (node-ID based)', () => {
-		const workflow: WorkflowData = {
-			nodes: [node('s', 'start'), recNode('r1', 10, 'Start'), recNode('r2', 20, 'Start')],
-			edges: [edge('e1', 's', 'r1'), edge('e2', 'r1', 'r2')]
-		};
-		// Pass node-ID pair as the exclusive set
-		const decisionExclusive = new Set([nodePairKey('r1', 'r2')]);
-		const result = findCoOccurringPairs(buildWorkflowIndex(workflow), new Set(), decisionExclusive);
-		expect(result.has(pairKey(10, 20))).toBe(false);
 	});
 
 	it('should handle branching paths and find co-occurrence on each branch', () => {
@@ -369,9 +245,7 @@ describe('findCoOccurringPairs', () => {
 				edge('e4', 'd1', 'r3')
 			]
 		};
-		// Decision-exclusive node pair for r2,r3
-		const decisionExclusive = new Set([nodePairKey('r2', 'r3')]);
-		const result = findCoOccurringPairs(buildWorkflowIndex(workflow), new Set(), decisionExclusive);
+		const result = findCoOccurringPairs(buildWorkflowIndex(workflow));
 		expect(result.has(pairKey(10, 20))).toBe(true);
 		expect(result.has(pairKey(10, 30))).toBe(true);
 		expect(result.has(pairKey(20, 30))).toBe(false);
@@ -398,9 +272,7 @@ describe('findCoOccurringPairs', () => {
 				edge('e3', 'r2', 'r3')
 			]
 		};
-		// Choice-exclusive is between nodes r1 and r2 (not r3)
-		const choiceExclusive = new Set([nodePairKey('r1', 'r2')]);
-		const result = findCoOccurringPairs(buildWorkflowIndex(workflow), choiceExclusive, new Set());
+		const result = findCoOccurringPairs(buildWorkflowIndex(workflow));
 		// The co-occurring node pair (r2, r3) maps to rec-ID pair (10, 20)
 		expect(result.has(pairKey(10, 20))).toBe(true);
 	});

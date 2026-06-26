@@ -54,9 +54,9 @@ If you choose to use a self-hosted server, ensure it is running and accessible b
 
 Once you have fulfilled the prerequisites, follow these steps to deploy the application:
 
-1. Copy the the following files to your local machine:
-   - `docker-compose.yml` and `.env.sample` to your project's root directory `./`
-   - `proxy/Caddyfile` to `./proxy/`
+1. Copy the following files to your local machine:
+   - `docker-compose.yml`
+   - `.env.sample`
 2. Rename the `.env.sample` file to `.env`.
 3. Open the `.env` file and configure the environment variables as needed. You DON'T need to change the compose file. 
 4. Run the following command to start the application and it should be accessible at `http://localhost`:

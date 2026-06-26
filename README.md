@@ -28,7 +28,7 @@
 
 ## Background
 
-This repository contains the source code for the open-source project **TMR-W** (short for "**T**ransition-based **M**edical **R**ecommendations - with **W**orkflows" - workflows still pending!).
+This repository contains the source code for the open-source project **TMR-W** (short for "**T**ransition-based **M**edical **R**ecommendations - with **W**orkflows").
 TMR-W is an interaction management platform for computer-interpretable guidelines which provides a web-based interface for healthcare professionals to manage and resolve potential conflicts arising from the application of multiple clinical guidelines to a single patient.
 
 The model initially implemented within this project was loosely based on the work of [Zamborlini et al.](https://doi.org/10.1016/j.artmed.2017.03.012). 
@@ -39,8 +39,10 @@ The model initially implemented within this project was loosely based on the wor
 At the moment, the application provides the following features pertaining to guideline management:
 
 - **Knowledge acquisition**: The platform allows users to input and manage clinical guidelines in a structured format, while providing a user-friendly interface for data entry. This can be done via the _guideline builder_ tool.
+- **Visual workflow builder**: The platform provides a _'drag-and-drop'_ interface for creating and visualising clinical workflows.
+- **BPMN transpiler**: The platform can export the workflows into the BPMN 2.0 format, which can be run on the Camunda engine. This allows for the execution of the workflows in a real-world clinical setting.
 - **Sharing and collaboration**: Users can share guidelines with other healthcare professionals, facilitating collaboration and knowledge exchange. The _guideline viewer_ allows users to view guidelines that are not owned by them.
-- **Interaction detection**: The platform automatically detects potential conflicts between guidelines based on their contributions and the SNOMED CT terminology.
+- **Interaction detection**: The platform automatically detects potential conflicts between guidelines based on their contributions, clinical workflows and the SNOMED CT terminology.
 
 Additionally, documentation is provided for the API endpoints, which can be accessed at `/docs/` once the application is running. 
 
@@ -64,6 +66,11 @@ Once you have fulfilled the prerequisites, follow these steps to deploy the appl
 ```bash
 docker-compose up -d
 ```
+
+> [!TIP]
+> For interaction detection, the platform allows the use of a _transitive closure database_ of the SNOMED CT terminology, greatly improving the performance of the interaction detection algorithm.
+> The `scripts/transitiveclosure/main.go` script can be used to generate the transitive closure database and can be enabled in the deployment in the `.env` file.
+
 
 ## Contributing
 

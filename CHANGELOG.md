@@ -1,3 +1,53 @@
+## [2.0.0](https://github.com/slatifi/tmrw/compare/v1.2.1...v2.0.0) (2026-06-26)
+
+### Features
+
+* add bpmn transpiler ([b6cb10b](https://github.com/slatifi/tmrw/commit/b6cb10b88d9c9f4b26e28b29281221afdcef2abb))
+* add equality checks for age and numeric constraints ([64a4298](https://github.com/slatifi/tmrw/commit/64a429853e99b363f7ee1c721e48ce73af178626))
+* add numeric checks for decision nodes ([7506458](https://github.com/slatifi/tmrw/commit/7506458f3976100f594400d812a4216603fedf86))
+* add stop nodes to workflow semantics ([2190e38](https://github.com/slatifi/tmrw/commit/2190e3807d5bcf9d69981f5598bac113544541fa))
+* add workflow viewer in guideline viewer ([744bb28](https://github.com/slatifi/tmrw/commit/744bb2878ab36e3c6d69b6f27f723daa1b67f969))
+* allow email verification to be disabled ([b5552ce](https://github.com/slatifi/tmrw/commit/b5552ceb345c75a3e603c0d98c76b66280ea5610))
+* **api:** add benchmarking harness for workflow interaction ([73ce41d](https://github.com/slatifi/tmrw/commit/73ce41d68e14658dbe7f5711dd81031b2c289b5c))
+* **api:** add bpmn templates for transpilation ([8b4d51e](https://github.com/slatifi/tmrw/commit/8b4d51ed0efb0ccc2c66adf45f06740f4ccf3c35))
+* **api:** add growth classification with r2 scores ([2d06886](https://github.com/slatifi/tmrw/commit/2d06886b821272025128d853a867615f7946643f))
+* **api:** add interaction solving with workflows ([5a53be7](https://github.com/slatifi/tmrw/commit/5a53be70afd9d8a6972a7cf07660e7ef0562c4a8))
+* **api:** add script to plot benchmarks into standardised plots ([c932d0a](https://github.com/slatifi/tmrw/commit/c932d0a2d462559ede9492298c04e896b7bbfa87))
+* **api:** add workflow column and endpoints ([806e009](https://github.com/slatifi/tmrw/commit/806e0091fcb701668451519fbb69c7430e2f3a91))
+* **api:** allow bpmn to receive stop message at gather stage ([2728143](https://github.com/slatifi/tmrw/commit/2728143db0c62af55425929e40c17c336823e26a))
+* **api:** allow snomed service to use closure db instead of api ([58dc5bd](https://github.com/slatifi/tmrw/commit/58dc5bd96e4491fcd2c25a71faffa9517cda9c65))
+* **api:** create script to generate transitive closure from snomed release ([72b170e](https://github.com/slatifi/tmrw/commit/72b170e18ed3c1b7565a40320aca98beca61c834))
+* **cli:** add component to select and start a guideline ([c2774bd](https://github.com/slatifi/tmrw/commit/c2774bd499bb7936f847f8a850fdf1b185ed8132))
+* **cli:** add resume form, allow config to be edited and introduce reusable form component ([07cbbad](https://github.com/slatifi/tmrw/commit/07cbbade94abf7cb1d48c094e0cd61ad759abb3d))
+* **cli:** add stop form ([681200f](https://github.com/slatifi/tmrw/commit/681200f1e749d1f9655676dc0803cf10728d694c))
+* **cli:** cli app to deploy bpmn zip files ([89df60e](https://github.com/slatifi/tmrw/commit/89df60e3350b3b53cca6ab2675a103720e1fc9d8))
+* **proxy:** create proxy custom image ([64495e7](https://github.com/slatifi/tmrw/commit/64495e730164e2f42ed104e51b52ee9a1e1319ba))
+* **web:** add deletion prevent for recs in workflow ([58202ef](https://github.com/slatifi/tmrw/commit/58202ef6f4bb3d034de9de4779d848412975e6e7))
+* **web:** add links to guideline to interaction key ([63c5378](https://github.com/slatifi/tmrw/commit/63c5378d86f8a9ef4932199ad293d4adc145a208))
+* **web:** add node and edge data with constraint enforcing ([80ce362](https://github.com/slatifi/tmrw/commit/80ce362c07e8d28e2f1d4f9460033538fe3d37b7))
+* **web:** add serialisation to workflow editor ([7e4f5d3](https://github.com/slatifi/tmrw/commit/7e4f5d34e0ebd9c548b3fe56eafca67f88ba4d93))
+* **web:** create naive editor for workflows with xyflow ([8894c60](https://github.com/slatifi/tmrw/commit/8894c600ba48ad728c6aed449b7083038c096f2d))
+* **web:** install bpmn.js and integrate ([2cfab21](https://github.com/slatifi/tmrw/commit/2cfab214ec74e6a6c272448d1c58ec0c08c7c800))
+
+### Bug Fixes
+
+* **api:** account for default workflow in analyser ([a9d0007](https://github.com/slatifi/tmrw/commit/a9d0007d25b07565878eddd0d48c3b5284790d3c))
+* **api:** add shared-types install step to ci ([ed4994c](https://github.com/slatifi/tmrw/commit/ed4994c9b667c0d42983b7ad3df42f78dde0ca12))
+* **api:** include sweep param in row aggregation ([40f3a7c](https://github.com/slatifi/tmrw/commit/40f3a7c0d922d01c06a37156ebc8ff8eb443b4ad))
+* **api:** logic issues with workflow predicate encoding ([806d01e](https://github.com/slatifi/tmrw/commit/806d01e7dd094569863a5fb0752fc5c081b32976))
+* **api:** multiple snomed service instantiation ([59cdbbd](https://github.com/slatifi/tmrw/commit/59cdbbd29f1dcb762a35aaabb37c4301b8fad2f3))
+* **api:** release z3 in conditions and remove cache to address leak ([6864f00](https://github.com/slatifi/tmrw/commit/6864f006a8d5173e104485db5bd0224f26004997))
+* **api:** remove cyclical guarding from findCoOccuringPairs ([912a134](https://github.com/slatifi/tmrw/commit/912a134b76298bfb35e2245824d7ee84f409b673))
+* **api:** snomed subsumes cache never worked, change key to string over object ([a52631d](https://github.com/slatifi/tmrw/commit/a52631d369f8d26ebf5907b353cf1f628ba87e9b))
+* **db:** change db volume mount inline with Postgres v18 ([888ede2](https://github.com/slatifi/tmrw/commit/888ede27efca11e71780fc69e660c82a475b388e))
+* update build process to allow to closure db ([f22b1e6](https://github.com/slatifi/tmrw/commit/f22b1e6998f101b153d640819d42cbbc43eebb10))
+* **web:** allow edge click on labels ([a722a97](https://github.com/slatifi/tmrw/commit/a722a97c8966555294aa0c39e9ff4937d31cbe97))
+* **web:** edge rendering bug for interaction detection ([071189b](https://github.com/slatifi/tmrw/commit/071189b8dab3a63a4823597ec5bfd35dcd54cfc3))
+* **web:** prevent overflows from the snomed select field ([e4ee39d](https://github.com/slatifi/tmrw/commit/e4ee39db2bb80b53eebef344018ce120eae0d9f7))
+
+### Performance Improvements
+
+* **api:** add caching and gen-once index for workflow encoding ([371ac8d](https://github.com/slatifi/tmrw/commit/371ac8da0ad36a0db0b6a0c3ce2b6c376b657248))
 ## [1.2.1](https://github.com/slatifi/tmrw/compare/v1.2.0...v1.2.1) (2026-02-22)
 
 ### Performance Improvements

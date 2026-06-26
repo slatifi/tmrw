@@ -29,7 +29,7 @@ services:
     #   - ./path/to/snomed.db:/usr/src/app/snomed.db
 
   proxy:
-    image: caddy:latest
+    image: ghcr.io/slatifi/tmrw_proxy:latest
     container_name: tmrw_proxy
     restart: unless-stopped
     ports:
@@ -38,7 +38,6 @@ services:
       - tmrw_web
       - tmrw_api
     volumes:
-      - ./proxy/Caddyfile:/etc/caddy/Caddyfile
       - caddy_data:/data
       - caddy_config:/config
 

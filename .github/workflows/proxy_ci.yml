@@ -1,0 +1,35 @@
+name: Proxy CI
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "proxy/**"
+      - ".github/workflows/proxy_ci.yml"
+  pull_request:
+    paths:
+      - "proxy/**"
+      - ".github/workflows/proxy_ci.yml"
+
+jobs:
+  proxy-ci:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: proxy
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Caddyfile
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}/proxy/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2.11.4-alpine \
+            caddy validate --config /etc/caddy/Caddyfile
+
+      - name: Build proxy image
+        run: |
+          docker build -t tmrw_proxy:test .

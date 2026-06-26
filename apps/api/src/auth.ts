@@ -5,10 +5,13 @@ import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { PrismaClient } from '@prisma/client';
 import { Resend } from 'resend';
 import { ConfigService } from '@nestjs/config';
+import { Logger } from '@nestjs/common';
 
 export const authAsyncFactory = {
 	inject: [ConfigService],
 	useFactory: (configService: ConfigService): { auth: ReturnType<typeof betterAuth> } => {
+		const logger = new Logger('AuthFactory');
+
 		const prisma = new PrismaClient();
 
 		const resend = new Resend(configService.get<string>('RESEND_API_KEY'));
@@ -20,6 +23,14 @@ export const authAsyncFactory = {
 
 		const adminUserIds = configService.get<string>('ADMIN_USER_IDS')?.split(',') ?? [];
 
+		const requireEmailVerification =
+			configService.get<string>('REQUIRE_EMAIL_VERIFICATION') === 'true' ||
+			configService.get<string>('REQUIRE_EMAIL_VERIFICATION') === undefined;
+
+		logger.log(`Trusted Origins: ${trustedOrigins}`);
+		logger.log(`Admin User IDs: ${adminUserIds}`);
+		logger.log(`Require Email Verification: ${requireEmailVerification}`);
+
 		const options: BetterAuthOptions = {
 			database: prismaAdapter(prisma, {
 				provider: 'postgresql'
@@ -27,7 +38,7 @@ export const authAsyncFactory = {
 			trustedOrigins,
 			plugins: [admin({ adminUserIds })],
 			emailVerification: {
-				sendOnSignUp: true,
+				sendOnSignUp: requireEmailVerification,
 				autoSignInAfterVerification: true,
 				sendVerificationEmail: async ({ user, url }) => {
 					await resend.emails.send({
@@ -46,7 +57,7 @@ export const authAsyncFactory = {
 			emailAndPassword: {
 				enabled: true,
 				autoSignIn: false,
-				requireEmailVerification: true,
+				requireEmailVerification,
 				sendResetPassword: async ({ user, url }) => {
 					await resend.emails.send({
 						from: `TMR-W <${sendEmail}>`,

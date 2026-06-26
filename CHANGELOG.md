@@ -1,3 +1,18 @@
+## [1.3.0](https://github.com/slatifi/tmrw/compare/v1.2.1...v1.3.0) (2026-06-26)
+
+### Features
+
+* allow email verification to be disabled ([656dba3](https://github.com/slatifi/tmrw/commit/656dba3d96cd0cfefdfaa426c61f7be23c6ffba0))
+* **api:** allow snomed service to use closure db instead of api ([97d7f4b](https://github.com/slatifi/tmrw/commit/97d7f4bdbe06f7cbff015c5b05c72be1f03392f3))
+* **api:** create script to generate transitive closure from snomed release ([3bbf3e7](https://github.com/slatifi/tmrw/commit/3bbf3e779ab64756b699eac94435b2c73d46186a))
+* **proxy:** create proxy custom image ([ed8a9dd](https://github.com/slatifi/tmrw/commit/ed8a9dd6d57a14e80067d5de47b0c831e4ee6fa8))
+* **web:** add links to guideline to interaction key ([763c5b2](https://github.com/slatifi/tmrw/commit/763c5b28c13893b743d1fb0033089df420a4da47))
+
+### Bug Fixes
+
+* **api:** correct typo in side effect interaction rule ([ca0dc16](https://github.com/slatifi/tmrw/commit/ca0dc16fe07f20682e3857fcaa32e413e6e0d88b))
+* **api:** multiple snomed service instantiation ([75af600](https://github.com/slatifi/tmrw/commit/75af6007defe82cebf3bcf044f599074f7a4c8a0))
+* **api:** snomed subsumes cache never worked, change key to string over object ([b39b3d2](https://github.com/slatifi/tmrw/commit/b39b3d223fcaccb7ab68a36dba071d9fd982f2da))
 ## [1.2.1](https://github.com/slatifi/tmrw/compare/v1.2.0...v1.2.1) (2026-02-22)
 
 ### Performance Improvements

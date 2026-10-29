@@ -9,8 +9,9 @@
 	import { Separator } from '$lib/components/ui/separator';
 	import CreateRecommendationModal from './CreateRecommendationModal.svelte';
 	import CreateContributionModal from './CreateContributionModal.svelte';
+	import UpdateGuidelineSnomedModal from './UpdateGuidelineSnomedModal.svelte';
 	import { tick } from 'svelte';
-	import { EyeIcon, LockIcon } from '@lucide/svelte';
+	import { EyeIcon, LockIcon, TagIcon } from '@lucide/svelte';
 	import { fetchWithCredentials } from '$lib/utils';
 
 	interface Props {
@@ -40,6 +41,7 @@
 	let createRecommendationModalOpen = $state(false);
 	let deleteRecommendationModalOpen = $state(false);
 	let createContributionModalOpen = $state(false);
+	let updateSnomedModalOpen = $state(false);
 
 	let titleInput: HTMLInputElement | null = $state(null);
 	let descInput: HTMLTextAreaElement | null = $state(null);
@@ -176,6 +178,22 @@
 						/>
 					</div>
 				</Card.Title>
+				<button
+					type="button"
+					class="mt-1.5 -ml-1.5 inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-md bg-primary px-1.5 py-0.5 text-left text-xs text-primary-foreground transition-colors hover:bg-primary/90"
+					onclick={() => (updateSnomedModalOpen = true)}
+				>
+					<TagIcon class="size-3 shrink-0" />
+					{#if guideline.snomedCode}
+						<span>
+							SNOMED code: <span class="font-medium italic"
+								>{snomedDisplayMap.get(guideline.snomedCode) || guideline.snomedCode}</span
+							>
+						</span>
+					{:else}
+						<span>SNOMED code: <span class="italic">Not set </span></span>
+					{/if}
+				</button>
 				<Card.Description class="mt-1 flex w-full flex-wrap items-start gap-2 break-words">
 					<textarea
 						bind:value={tempDescription}
@@ -189,6 +207,14 @@
 						name="description"
 					></textarea>
 				</Card.Description>
+				<UpdateGuidelineSnomedModal
+					bind:open={updateSnomedModalOpen}
+					guidelineId={guideline?.id}
+					currentCode={guideline?.snomedCode}
+					currentDisplay={guideline?.snomedCode
+						? snomedDisplayMap.get(guideline.snomedCode) || guideline.snomedCode
+						: ''}
+				/>
 			</Card.Header>
 			<Label class="mt-2 mb-3 text-sm font-semibold text-muted-foreground">Actions</Label>
 			<!-- ---------------------- -->

@@ -40,6 +40,9 @@ export const load: PageLoad = async ({ depends, params }) => {
 	// Pre-fetch SNOMED display names for all codes in the guideline
 	if (guideline) {
 		const snomedCodes = new Set<string>();
+		if (guideline.snomedCode) {
+			snomedCodes.add(guideline.snomedCode);
+		}
 		for (const rec of guideline.recommendations) {
 			snomedCodes.add(rec.action); // Recommendation action code
 			rec.contributions.forEach(

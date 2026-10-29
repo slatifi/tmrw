@@ -8,7 +8,7 @@ import {
 	DecisionEdgeData,
 	EdgeConstraint
 } from '@repo/shared-types';
-import { WorkflowIndex } from './types';
+import { PathEdgeCondition, WorkflowIndex } from './types';
 import { generateForwardAdjacencyList } from '@/cig/guideline/transpiler/utils';
 export { generateForwardAdjacencyList } from '@/cig/guideline/transpiler/utils';
 
@@ -146,5 +146,22 @@ export function buildWorkflowIndex(workflow: WorkflowData): WorkflowIndex {
 		edgeMap,
 		startNodeId,
 		decisionConditionGroups
+	};
+}
+
+export function createBaseGuidelineCondition(snomedCode: string): PathEdgeCondition {
+	return {
+		kind: 'group',
+		group: {
+			operator: 'AND',
+			conditions: [
+				{
+					type: 'code_check',
+					snomedCode,
+					snomedDisplay: '',
+					has: true
+				}
+			]
+		}
 	};
 }

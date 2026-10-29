@@ -62,12 +62,14 @@ function defaultEdge(id: string, source: string, target: string): WorkflowEdge {
 function guideline(
 	id: number,
 	recIds: number[],
-	workflow: WorkflowData | null = null
+	workflow: WorkflowData | null = null,
+	snomedCode: string | null = null
 ): ExpandedGuideline {
 	return {
 		id,
 		title: `Guideline ${id}`,
 		description: null,
+		snomedCode,
 		createdAt: new Date(),
 		updatedAt: new Date(),
 		public: false,
@@ -591,5 +593,48 @@ describe('analyseWorkflows', () => {
 		const result = await analyseWorkflows([g1, g2], z3);
 		// rec 10 (has diabetes path) + rec 20 (age < 50) => compatible
 		expect(result.canCoOccurPairs.has(pairKey(10, 20))).toBe(true);
+	});
+
+	it('should detect disjoint paths when guideline snomedCode conflicts with another guideline path condition', async () => {
+		// Guideline 1 (Hypertension, 38341003): rec 10
+		// Guideline 2: decision -> does NOT have Hypertension (38341003) -> rec 20
+		//              decision -> has Hypertension (38341003) -> rec 21
+		const wf1: WorkflowData = {
+			nodes: [node('s', 'start'), recNode('r1', 10)],
+			edges: [edge('e0', 's', 'r1')]
+		};
+		const wf2: WorkflowData = {
+			nodes: [node('s', 'start'), node('d', 'decision'), recNode('r2a', 20), recNode('r2b', 21)],
+			edges: [
+				edge('e0', 's', 'd'),
+				conditionEdge('e1', 'd', 'r2a', {
+					operator: 'AND',
+					conditions: [
+						{
+							type: 'code_check',
+							snomedCode: '38341003',
+							snomedDisplay: 'Hypertension',
+							has: false
+						}
+					]
+				}),
+				conditionEdge('e2', 'd', 'r2b', {
+					operator: 'AND',
+					conditions: [
+						{
+							type: 'code_check',
+							snomedCode: '38341003',
+							snomedDisplay: 'Hypertension',
+							has: true
+						}
+					]
+				})
+			]
+		};
+		const g1 = guideline(1, [10], wf1, '38341003');
+		const g2 = guideline(2, [20, 21], wf2);
+		const result = await analyseWorkflows([g1, g2], z3);
+		expect(result.canCoOccurPairs.has(pairKey(10, 20))).toBe(false);
+		expect(result.canCoOccurPairs.has(pairKey(10, 21))).toBe(true);
 	});
 });

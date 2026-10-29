@@ -6,7 +6,8 @@ import {
 	pairKey,
 	nodePairKey,
 	getActionType,
-	mapNodeKeysToRecKeys
+	mapNodeKeysToRecKeys,
+	createBaseGuidelineCondition
 } from './utils';
 import { PathConditions, WorkflowAnalysis, WorkflowIndex } from './types';
 import { ExpandedGuideline } from '@/cig/guideline/entities/expanded-guideline.entity';
@@ -116,7 +117,7 @@ export async function analyseWorkflows(
 			for (const pair of choiceExclusive) allChoiceExclusive.add(pair);
 			for (const pair of coOccurring) allCanCoOccur.add(pair);
 
-			const pathConditions = collectPathConditions(workflowIndex);
+			const pathConditions = collectPathConditions(workflowIndex, guideline.snomedCode);
 			for (const [recId, conditions] of pathConditions) {
 				allPathConditions.set(recId, conditions);
 			}
@@ -124,6 +125,15 @@ export async function analyseWorkflows(
 			for (let i = 0; i < recIds.length; i++) {
 				for (let j = i + 1; j < recIds.length; j++) {
 					allCanCoOccur.add(pairKey(recIds[i], recIds[j]));
+				}
+			}
+
+			if (guideline.snomedCode) {
+				const guidelineCondition: PathConditions = {
+					paths: [[createBaseGuidelineCondition(guideline.snomedCode)]]
+				};
+				for (const recId of recIds) {
+					allPathConditions.set(recId, guidelineCondition);
 				}
 			}
 		}

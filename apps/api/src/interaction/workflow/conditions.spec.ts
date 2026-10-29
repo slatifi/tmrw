@@ -280,6 +280,38 @@ describe('collectPathConditions', () => {
 		const result = collectPathConditions(buildWorkflowIndex(workflow));
 		expect(result.size).toBe(0);
 	});
+
+	it('should prepend guideline snomedCode condition to all paths when provided', () => {
+		const workflow: WorkflowData = {
+			nodes: [node('s', 'start'), node('d', 'decision'), recNode('r1', 10)],
+			edges: [
+				edge('e0', 's', 'd'),
+				conditionEdge('e1', 'd', 'r1', {
+					operator: 'AND',
+					conditions: [{ type: 'age_check', operator: 'gt', age: 65 }]
+				})
+			]
+		};
+		const result = collectPathConditions(buildWorkflowIndex(workflow), '38341003');
+		const paths = result.get(10)!.paths;
+		expect(paths).toHaveLength(1);
+		expect(paths[0]).toHaveLength(2);
+		expect(paths[0][0]).toEqual({
+			kind: 'group',
+			group: {
+				operator: 'AND',
+				conditions: [
+					{
+						type: 'code_check',
+						snomedCode: '38341003',
+						snomedDisplay: '',
+						has: true
+					}
+				]
+			}
+		});
+		expect(paths[0][1].kind).toBe('group');
+	});
 });
 
 // ---------------------------------------------------------------------------

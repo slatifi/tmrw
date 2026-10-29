@@ -1,7 +1,12 @@
 import { ConditionGroup, Condition } from '@repo/shared-types';
 import { Context } from 'z3-solver';
 import { PathConditions, PathEdgeCondition, WorkflowIndex } from './types';
-import { getRecommendationId, edgeKey, getEdgeConstraint } from './utils';
+import {
+	getRecommendationId,
+	edgeKey,
+	getEdgeConstraint,
+	createBaseGuidelineCondition
+} from './utils';
 
 type Z3Bool = ReturnType<Context['Bool']['val']>;
 
@@ -27,10 +32,17 @@ function orAll(z3: Context, expressions: Z3Bool[]): Z3Bool {
 	return result;
 }
 
-export function collectPathConditions(workflowIndex: WorkflowIndex): Map<number, PathConditions> {
+export function collectPathConditions(
+	workflowIndex: WorkflowIndex,
+	guidelineSnomedCode?: string | null
+): Map<number, PathConditions> {
 	const result = new Map<number, PathConditions>();
 	const { adj, nodeMap, startNodeId } = workflowIndex;
 	const currentPath: PathEdgeCondition[] = [];
+
+	if (guidelineSnomedCode) {
+		currentPath.push(createBaseGuidelineCondition(guidelineSnomedCode));
+	}
 
 	function dfs(nodeId: string): void {
 		const node = nodeMap.get(nodeId);

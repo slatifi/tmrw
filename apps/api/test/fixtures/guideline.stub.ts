@@ -6,6 +6,7 @@ export const guidelineStub = {
 	id: 1,
 	title: 'Test Guideline',
 	description: 'Test Description',
+	snomedCode: null,
 	createdAt: new Date(),
 	updatedAt: new Date(),
 	public: false,

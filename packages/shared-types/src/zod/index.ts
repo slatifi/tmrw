@@ -153,6 +153,7 @@ export const GuidelineScalarFieldEnumSchema = z.enum([
 	'updatedAt',
 	'title',
 	'description',
+	'snomedCode',
 	'public',
 	'workflow',
 	'userId'
@@ -424,6 +425,7 @@ export const GuidelineSchema = z.object({
 	updatedAt: z.coerce.date(),
 	title: z.string(),
 	description: z.string().nullable(),
+	snomedCode: z.string().nullable(),
 	public: z.boolean(),
 	// omitted: // omitted: workflow: JsonValueSchema,
 	userId: z.string()

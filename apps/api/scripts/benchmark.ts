@@ -1222,6 +1222,7 @@ function createGuideline(
 		id,
 		title: `Guideline ${id}`,
 		description: null,
+		snomedCode: null,
 		createdAt: timestamp,
 		updatedAt: timestamp,
 		public: false,

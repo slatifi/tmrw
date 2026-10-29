@@ -9,6 +9,7 @@ export class Guideline implements GuidelineModel {
 	id: number;
 	title: string;
 	description: string | null;
+	snomedCode: string | null;
 	createdAt: Date;
 	updatedAt: Date;
 	public: boolean;

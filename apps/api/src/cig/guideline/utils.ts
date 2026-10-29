@@ -33,6 +33,7 @@ export async function copyGuideline(
 		data: {
 			title: `${original.title} (Copy)`,
 			description: original.description,
+			snomedCode: original.snomedCode,
 			public: false,
 			userId,
 			workflow: original.workflow ? original.workflow : undefined,

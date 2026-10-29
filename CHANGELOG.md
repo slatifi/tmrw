@@ -1,3 +1,10 @@
+## [2.1.0](https://github.com/slatifi/tmrw/compare/v2.0.0...v2.1.0) (2026-10-29)
+
+### Features
+
+* **api:** add root level snomed code to guideline ([375fd89](https://github.com/slatifi/tmrw/commit/375fd898a51994cc26cc623b63a88b0f9d8a4acd))
+* **api:** update path condition logic to include base code ([044bfca](https://github.com/slatifi/tmrw/commit/044bfca682ba90cec9278321a4c1470c8a87df86))
+* **web:** update guideline builder to include base snomed code ([dccda29](https://github.com/slatifi/tmrw/commit/dccda2926c513d0f2ea1da221512aca300f499a9))
 ## [2.0.0](https://github.com/slatifi/tmrw/compare/v1.2.1...v2.0.0) (2026-06-26)
 
 ### Features

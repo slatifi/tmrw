@@ -1,3 +1,8 @@
+## [2.1.1](https://github.com/slatifi/tmrw/compare/v2.1.0...v2.1.1) (2026-11-04)
+
+### Bug Fixes
+
+* **api:** remove stale rec references when duplicating guideline ([79c5b60](https://github.com/slatifi/tmrw/commit/79c5b60748bf4106f232ff20a2a19ad22bf79ed9))
 ## [2.1.0](https://github.com/slatifi/tmrw/compare/v2.0.0...v2.1.0) (2026-10-29)
 
 ### Features

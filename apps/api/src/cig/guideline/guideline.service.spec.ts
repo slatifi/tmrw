@@ -166,4 +166,60 @@ describe('GuidelineService', () => {
 			});
 		});
 	});
+
+	describe('copy', () => {
+		it('should copy guideline and update recommendation IDs in the workflow', async () => {
+			const originalWorkflow = {
+				nodes: [
+					{ id: '1', type: 'start', position: { x: 0, y: 0 }, data: {} },
+					{
+						id: '2',
+						type: 'recommendation',
+						position: { x: 100, y: 0 },
+						data: { recommendationId: 1, actionType: 'Start', displayName: 'Action 1' }
+					}
+				],
+				edges: [{ id: '1', source: '1', target: '2' }]
+			};
+
+			db.guideline.findFirst.mockResolvedValue({
+				...expandedGuidelineStub,
+				workflow: originalWorkflow
+			} as any);
+
+			db.guideline.create.mockResolvedValue({
+				...guidelineStub,
+				id: 2,
+				title: `${guidelineStub.title} (Copy)`,
+				recommendations: [{ id: 10 }]
+			} as any);
+
+			const expectedWorkflow = {
+				...originalWorkflow,
+				nodes: [
+					originalWorkflow.nodes[0],
+					{
+						...originalWorkflow.nodes[1],
+						data: { recommendationId: 10, actionType: 'Start', displayName: 'Action 1' }
+					}
+				]
+			};
+
+			db.guideline.update.mockResolvedValue({
+				...guidelineStub,
+				id: 2,
+				title: `${guidelineStub.title} (Copy)`,
+				workflow: expectedWorkflow
+			} as any);
+
+			const result = await service.copy(1, 'user-1');
+
+			expect(result).toBeInstanceOf(Guideline);
+			expect(result.id).toBe(2);
+			expect(db.guideline.update).toHaveBeenCalledWith({
+				where: { id: 2 },
+				data: { workflow: expectedWorkflow }
+			});
+		});
+	});
 });

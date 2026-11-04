@@ -1,9 +1,5 @@
 import { WorkflowData, WorkflowNode, WorkflowEdge } from '@repo/shared-types';
-import {
-	findChoiceExclusivePairs,
-	findCoOccurringPairs,
-	analyseWorkflows
-} from './analyser';
+import { findChoiceExclusivePairs, findCoOccurringPairs, analyseWorkflows } from './analyser';
 import { buildWorkflowIndex, pairKey, nodePairKey } from './utils';
 import { ExpandedGuideline } from '@/cig/guideline/entities/expanded-guideline.entity';
 import { Context, init } from 'z3-solver';
@@ -636,5 +632,109 @@ describe('analyseWorkflows', () => {
 		const result = await analyseWorkflows([g1, g2], z3);
 		expect(result.canCoOccurPairs.has(pairKey(10, 20))).toBe(false);
 		expect(result.canCoOccurPairs.has(pairKey(10, 21))).toBe(true);
+	});
+
+	it('should detect disjoint paths between deeply nested decision nodes', async () => {
+		// guideline 1: d1 -> (has diabetes) ->  d2 -> (acr > 3) -> choice -> rec 10 or rec 11
+		//										 d2-> (default) -> stop
+		//				d1  -> (default)  -> stop
+		//
+		//	guideline 2: d3 -> (has diabetes) -> choice -> rec 10 or rec 11
+		//			     d3 -> (default) -> d4 -> (age > 55 or black) -> rec 30
+		//			                        d4 -> (default) -> choice -> rec 10 or rec 11
+		//
+		const wf1: WorkflowData = {
+			nodes: [
+				node('s', 'start'),
+				node('d1', 'decision'),
+				node('d2', 'decision'),
+				node('stop1', 'stop'),
+				node('c1', 'choice'),
+				recNode('r1', 10),
+				recNode('r2', 11)
+			],
+			edges: [
+				edge('e0', 's', 'd1'),
+				conditionEdge('e1', 'd1', 'd2', {
+					operator: 'AND',
+					conditions: [
+						{
+							type: 'code_check',
+							snomedCode: '73211009',
+							snomedDisplay: 'Diabetes',
+							has: true
+						}
+					]
+				}),
+				defaultEdge('e2', 'd1', 'stop1'),
+				conditionEdge('e3', 'd2', 'c1', {
+					operator: 'AND',
+					conditions: [
+						{
+							type: 'numeric_check',
+							snomedCode: '433144002',
+							snomedDisplay: 'Albuminuria',
+							operator: 'gt',
+							value: 3
+						}
+					]
+				}),
+				defaultEdge('e4', 'd2', 'stop1'),
+				edge('e5', 'c1', 'r1'),
+				edge('e6', 'c1', 'r2')
+			]
+		};
+
+		const wf2: WorkflowData = {
+			nodes: [
+				node('s', 'start'),
+				node('d3', 'decision'),
+				node('d4', 'decision'),
+				node('c2', 'choice'),
+				recNode('r1b', 10),
+				recNode('r2b', 11),
+				recNode('r3', 30)
+			],
+			edges: [
+				edge('e0', 's', 'd3'),
+				conditionEdge('e1', 'd3', 'c2', {
+					operator: 'AND',
+					conditions: [
+						{
+							type: 'code_check',
+							snomedCode: '73211009',
+							snomedDisplay: 'Diabetes',
+							has: true
+						}
+					]
+				}),
+				defaultEdge('e2', 'd3', 'd4'),
+				conditionEdge('e3', 'd4', 'r3', {
+					operator: 'OR',
+					conditions: [
+						{
+							type: 'age_check',
+							operator: 'gt',
+							age: 55
+						},
+						{
+							type: 'code_check',
+							snomedCode: '447849002',
+							snomedDisplay: 'Black race',
+							has: true
+						}
+					]
+				}),
+				defaultEdge('e4', 'd4', 'c2'),
+				edge('e5', 'c2', 'r1b'),
+				edge('e6', 'c2', 'r2b')
+			]
+		};
+
+		const g1 = guideline(1, [10, 11], wf1);
+		const g2 = guideline(2, [10, 11, 30], wf2);
+		const result = await analyseWorkflows([g1, g2], z3);
+		expect(result.canCoOccurPairs.has(pairKey(10, 30))).toBe(false);
+		expect(result.canCoOccurPairs.has(pairKey(11, 30))).toBe(false);
 	});
 });

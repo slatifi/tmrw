@@ -312,7 +312,7 @@ def interaction_target_rows(rows: list[AggregatedRow]) -> list[AggregatedRow]:
         rows,
         suite="interaction",
         sweep_param="targetInteractions",
-        require={"recommendationCount": 25, "workload": "repetition"},
+        require={"workload": "repetition", "snomedMode": "equivalent"},
     )
 
 

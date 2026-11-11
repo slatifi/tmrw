@@ -561,7 +561,11 @@ function createSweptScenarios<TParams>(
 	return sweep.sweepValues.map((rawValue) => {
 		let params = applyValue(baseParams, sweep.sweepParam, rawValue);
 		if (suite === 'interaction') {
-			params = normaliseInteractionParams(params as InteractionScenarioParams) as TParams;
+			params = normaliseInteractionParams(
+				params as InteractionScenarioParams,
+				sweep.sweepParam,
+				options.setValues
+			) as TParams;
 		}
 		return {
 			name: `${suite}-scale-${slugify(sweep.sweepParam)}-${slugify(rawValue)}`,
@@ -571,8 +575,15 @@ function createSweptScenarios<TParams>(
 	});
 }
 
-function normaliseInteractionParams(params: InteractionScenarioParams): InteractionScenarioParams {
-	if (params.workload !== 'subsumption') {
+function normaliseInteractionParams(
+	params: InteractionScenarioParams,
+	sweepParam?: string | null,
+	setValues: Record<string, string> = {}
+): InteractionScenarioParams {
+	const hasExplicitRecommendationCount =
+		sweepParam === 'recommendationCount' || 'recommendationCount' in setValues;
+
+	if (params.workload !== 'subsumption' && hasExplicitRecommendationCount) {
 		return params;
 	}
 
@@ -1061,7 +1072,6 @@ function defaultSweepPlan(plan: PlanName): SweepPlanStep[] {
 			sweepParam: 'targetInteractions',
 			values: ['0', '10', '20', '30', '40', '50', '80', '100'],
 			setValues: {
-				recommendationCount: '25',
 				fillerNodesPerTransition: '2',
 				workload: 'repetition'
 			}
@@ -1514,7 +1524,10 @@ function buildInteractionBenchmarkInput(
 	params: InteractionScenarioParams,
 	idFactory: IdFactory
 ): { guidelines: ExpandedGuideline[]; expectedInteractions: number; workflowNodeCount: number } {
-	if (params.workload === 'subsumption') {
+	if (
+		params.workload === 'subsumption' ||
+		params.recommendationCount === params.targetInteractions + 1
+	) {
 		return buildSubsumptionInteractionBenchmarkInput(params, idFactory);
 	}
 
@@ -1555,6 +1568,7 @@ function buildSubsumptionInteractionBenchmarkInput(
 	const guidelineId = idFactory.guidelineId();
 	const analgesicCode = '373265006';
 	const paracetamolCode = '387517004';
+	const branchActionCode = params.workload === 'subsumption' ? paracetamolCode : analgesicCode;
 	const targetInteractions = params.targetInteractions;
 	const fillerNodesPerTransition = params.fillerNodesPerTransition;
 
@@ -1603,7 +1617,7 @@ function buildSubsumptionInteractionBenchmarkInput(
 
 		const recommendationId = idFactory.recommendationId();
 		const recNodeId = `r${recommendationId}`;
-		recommendations.push(createRecommendation(recommendationId, guidelineId, paracetamolCode));
+		recommendations.push(createRecommendation(recommendationId, guidelineId, branchActionCode));
 		nodes.push(recommendationNode(recNodeId, recommendationId));
 		edges.push(edge(`e${edgeIndex++}`, branchPreviousNodeId, recNodeId));
 	}

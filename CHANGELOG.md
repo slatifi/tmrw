@@ -1,3 +1,12 @@
+## [2.2.0](https://github.com/slatifi/tmrw/compare/v2.1.1...v2.2.0) (2026-11-18)
+
+### Features
+
+* add ge and le operators for numeric checks ([b4336cf](https://github.com/slatifi/tmrw/commit/b4336cfbc016cc444c68da99cbbc38b894a559d0))
+
+### Bug Fixes
+
+* **api:** scale rec count in equivalent benchmark ([4ce4d0d](https://github.com/slatifi/tmrw/commit/4ce4d0d9c11a5e6f95093c88d50d85d53a40992d))
 ## [2.1.1](https://github.com/slatifi/tmrw/compare/v2.1.0...v2.1.1) (2026-11-04)
 
 ### Bug Fixes

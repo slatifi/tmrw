@@ -1,3 +1,8 @@
+## [2.3.0](https://github.com/slatifi/tmrw/compare/v2.2.0...v2.3.0) (2026-11-18)
+
+### Features
+
+* add ge and le operators for age checks ([405b806](https://github.com/slatifi/tmrw/commit/405b806b7f78626ac7c0b36d090280dfce4d4e85))
 ## [2.2.0](https://github.com/slatifi/tmrw/compare/v2.1.1...v2.2.0) (2026-11-18)
 
 ### Features

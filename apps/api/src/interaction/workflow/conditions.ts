@@ -139,6 +139,10 @@ function encodeConditionToZ3(z3: Context, condition: Condition): Z3Bool {
 					return v.lt(condition.value!);
 				case 'eq':
 					return z3.Eq(v, z3.Real.val(condition.value!));
+				case 'ge':
+					return v.ge(condition.value!);
+				case 'le':
+					return v.le(condition.value!);
 				default:
 					return z3.Bool.val(true);
 			}

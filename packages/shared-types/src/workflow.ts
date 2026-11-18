@@ -45,7 +45,7 @@ export interface NumericCheckCondition {
 	type: 'numeric_check';
 	snomedCode: string;
 	snomedDisplay: string;
-	operator: 'gt' | 'lt' | 'eq';
+	operator: 'gt' | 'lt' | 'eq' | 'ge' | 'le';
 	value?: number;
 }
 
@@ -143,8 +143,14 @@ function conditionToLabel(condition: Condition): string {
 		}
 		case 'numeric_check': {
 			const name = condition.snomedDisplay || condition.snomedCode;
-			const op = condition.operator === 'gt' ? '>' : condition.operator === 'lt' ? '<' : '=';
-			return `${name} ${op} ${condition.value ?? '?'}`;
+			const opMap: Record<NumericCheckCondition['operator'], string> = {
+				gt: '>',
+				lt: '<',
+				eq: '=',
+				ge: '>=',
+				le: '<='
+			};
+			return `${name} ${opMap[condition.operator]} ${condition.value ?? '?'}`;
 		}
 	}
 }

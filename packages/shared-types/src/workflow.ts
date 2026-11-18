@@ -35,7 +35,7 @@ export interface CodeCheckCondition {
 
 export interface AgeCheckCondition {
 	type: 'age_check';
-	operator: 'gt' | 'lt' | 'eq' | 'between';
+	operator: 'gt' | 'lt' | 'eq' | 'ge' | 'le' | 'between';
 	age?: number;
 	ageMin?: number;
 	ageMax?: number;
@@ -129,17 +129,22 @@ function conditionToLabel(condition: Condition): string {
 			return condition.has ? `has '${name}'` : `doesn't have '${name}'`;
 		}
 		case 'age_check': {
-			switch (condition.operator) {
-				case 'gt':
-					return `age > ${condition.age ?? '?'}`;
-				case 'lt':
-					return `age < ${condition.age ?? '?'}`;
-				case 'eq':
-					return `age = ${condition.age ?? '?'}`;
+			const opMap: Record<AgeCheckCondition['operator'], string> = {
+				between: 'between',
+				gt: '>',
+				lt: '<',
+				eq: '=',
+				ge: '>=',
+				le: '<='
+			};
+			const op = opMap[condition.operator];
+
+			switch (op) {
 				case 'between':
 					return `age ${condition.ageMin ?? '?'}-${condition.ageMax ?? '?'}`;
+				default:
+					return `age ${opMap[condition.operator]} ${condition.age ?? '?'}`;
 			}
-			break;
 		}
 		case 'numeric_check': {
 			const name = condition.snomedDisplay || condition.snomedCode;

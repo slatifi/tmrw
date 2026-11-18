@@ -124,6 +124,10 @@ function encodeConditionToZ3(z3: Context, condition: Condition): Z3Bool {
 					return age.lt(condition.age!);
 				case 'eq':
 					return z3.Eq(age, z3.Int.val(condition.age!));
+				case 'ge':
+					return age.ge(condition.age!);
+				case 'le':
+					return age.le(condition.age!);
 				case 'between':
 					return z3.And(age.ge(condition.ageMin!), age.le(condition.ageMax!));
 				default:

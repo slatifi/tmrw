@@ -1,5 +1,13 @@
 import { Condition, ConditionGroup, WorkflowData } from '@repo/shared-types';
 
+const operatorMap: Record<string, string> = {
+	gt: '&gt;',
+	lt: '&lt;',
+	eq: '=',
+	ge: '&gt;=',
+	le: '&lt;='
+};
+
 export function generateForwardAdjacencyList(workflow: WorkflowData): Record<string, string[]> {
 	const adjacencyList: Record<string, string[]> = {};
 	workflow.edges.forEach((edge) => {
@@ -28,27 +36,18 @@ export function conditionToFeel(condition: Condition): string {
 			const contains = `list contains(codelist.code, "${condition.snomedCode}")`;
 			return condition.has ? contains : `not(${contains})`;
 		case 'age_check':
-			if (condition.operator === 'gt') {
-				return `age &gt; ${condition.age}`;
-			} else if (condition.operator === 'lt') {
-				return `age &lt; ${condition.age}`;
-			} else if (condition.operator === 'eq') {
-				return `age = ${condition.age}`;
-			} else if (condition.operator === 'between') {
+			if (condition.operator === 'between') {
 				return `age &gt;= ${condition.ageMin} and age &lt;= ${condition.ageMax}`;
-			} else {
+			}
+
+			if (!operatorMap[condition.operator]) {
 				throw Error(`Unsupported age check operator: ${condition.operator}`);
 			}
+			return `age ${operatorMap[condition.operator]} ${condition.age}`;
 		case 'numeric_check': {
 			const match = `numerics[code = "${condition.snomedCode}"][1]`;
-			const opMap: Record<string, string> = {
-				gt: '&gt;',
-				lt: '&lt;',
-				eq: '=',
-				ge: '&gt;=',
-				le: '&lt;='
-			};
-			const op = opMap[condition.operator];
+			const op = operatorMap[condition.operator];
+
 			if (!op) {
 				throw Error(`Unsupported numeric check operator: ${condition.operator}`);
 			}
